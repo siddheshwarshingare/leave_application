@@ -352,17 +352,17 @@ class ProfileScreen extends StatelessWidget {
 
                       const _ModernDivider(),
 
-                      _ModernProfileRow(
-                        icon: Icons.phone_outlined,
-                        label: 'Phone',
-                        value: phone,
-                      ),
+                      // _ModernProfileRow(
+                      //   icon: Icons.phone_outlined,
+                      //   label: 'Phone',
+                      //   value: phone,
+                      // ),
 
-                      _ModernProfileRow(
-                        icon: Icons.people,
-                        label: 'Emp Code',
-                        value: empCode,
-                      ),
+                      // _ModernProfileRow(
+                      //   icon: Icons.people,
+                      //   label: 'Emp Code',
+                      //   value: empCode,
+                      // ),
                     ],
                   ),
 
@@ -431,48 +431,48 @@ class ProfileScreen extends StatelessWidget {
                   // ==================================================
                   // LOGOUT
                   // ==================================================
-                  SizedBox(
-                    width: double.infinity,
-                    height: 42,
+                  // SizedBox(
+                  //   width: double.infinity,
+                  //   height: 42,
 
-                    child: OutlinedButton(
-                      onPressed: () {
-                        _showLogoutDialog(context);
-                      },
+                  //   child: OutlinedButton(
+                  //     onPressed: () {
+                  //       _showLogoutDialog(context);
+                  //     },
 
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        //  backgroundColor: const Color(0xFF6D28D9),
-                        foregroundColor: const Color(0xFFDC2626),
+                  //     style: OutlinedButton.styleFrom(
+                  //       backgroundColor: Colors.white,
+                  //       //  backgroundColor: const Color(0xFF6D28D9),
+                  //       foregroundColor: const Color(0xFFDC2626),
 
-                        side: const BorderSide(color: Color(0xFF6D28D9)),
+                  //       side: const BorderSide(color: Color(0xFF6D28D9)),
 
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(10),
+                  //       ),
+                  //     ),
 
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                  //     child: Row(
+                  //       mainAxisAlignment: MainAxisAlignment.center,
 
-                        children: const [
-                          Icon(Icons.logout_rounded, size: 17),
+                  //       children: const [
+                  //         Icon(Icons.logout_rounded, size: 17),
 
-                          SizedBox(width: 7),
+                  //         SizedBox(width: 7),
 
-                          Text(
-                            'Logout',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  //         Text(
+                  //           'Logout',
+                  //           style: TextStyle(
+                  //             fontSize: 12,
+                  //             fontWeight: FontWeight.w600,
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
 
-                  const SizedBox(height: 14),
+                  // const SizedBox(height: 14),
 
                   // ==================================================
                   // FOOTER

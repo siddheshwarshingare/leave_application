@@ -1325,12 +1325,17 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
                 icon: Icons.access_time_outlined,
                 label: "Attendance",
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AdminAttendanceScreen(),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Attendance Screen Coming Soon"),
                     ),
                   );
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(
+                  //     builder: (context) => AdminAttendanceScreen(),
+                  //   ),
+                  // );
                 },
               ),
               _bottomNavItem(

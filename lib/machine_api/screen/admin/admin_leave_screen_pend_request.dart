@@ -219,7 +219,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
             _drawerItem(
               context,
               icon: Icons.history_rounded,
-              title: 'LEave History',
+              title: 'Leave History',
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -1332,17 +1332,21 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                   );
                 },
               ),
-
               _bottomNavItem(
                 icon: Icons.access_time_outlined,
                 label: "Attendance",
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AdminAttendanceScreen(),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Attendance Screen Coming Soon"),
                     ),
                   );
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(
+                  //     builder: (context) => AdminAttendanceScreen(),
+                  //   ),
+                  // );
                 },
               ),
               _bottomNavItem(

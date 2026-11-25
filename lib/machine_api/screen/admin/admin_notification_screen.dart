@@ -326,6 +326,7 @@ class _AdminNotificationScreenState extends State<AdminNotificationScreen> {
         stream: FirebaseFirestore.instance
             .collection('notifications')
             .where('role', isEqualTo: 'admin')
+            .where('isRead', isEqualTo: false)
             .orderBy('createdAt', descending: true)
             .snapshots(),
 

@@ -1587,12 +1587,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.access_time_outlined,
                 label: "Attendance",
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const EmployeeAttendanceScreen(),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text("Attendance feature is under development."),
                     ),
                   );
+                  ScaffoldMessenger(
+                    child: const SnackBar(
+                      content: Text("Attendance feature is under development."),
+                    ),
+                  );
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(
+                  //     builder: (_) => const EmployeeAttendanceScreen(),
+                  //   ),
+                  // );
                 },
               ),
 

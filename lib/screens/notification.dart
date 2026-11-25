@@ -60,6 +60,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         stream: FirebaseFirestore.instance
             .collection('notifications')
             .where('uid', isEqualTo: uid)
+            .where('isRead', isEqualTo: false)
             .orderBy('createdAt', descending: true)
             .snapshots(),
 

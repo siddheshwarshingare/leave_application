@@ -43,7 +43,11 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     "UnPaid Leave",
     "C-OFF",
   ];
+  String formatSelectedLeaveDates() {
+    if (selectedDates.isEmpty) return "";
 
+    return selectedDates.map((date) => _formatDate(date)).join(", ");
+  }
   // ============================================================
   // CC EMPLOYEES
   // ============================================================
@@ -1420,8 +1424,8 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
             'half_day_session': leaveDuration == "Half Day Only"
                 ? halfDaySession ?? ""
                 : "",
-
-            'from_date': _formatDate(selectedDates.first),
+            'from_date': formatSelectedLeaveDates(),
+            //'from_date': _formatDate(selectedDates.toList().toString()),
 
             'to_date': _formatDate(selectedDates.last),
 
