@@ -889,90 +889,146 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
   }
 
   // ==========================================================
+  // STATUS TAB LIST
+  // ==========================================================
+
+  Widget _buildStatusList(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    String status,
+  ) {
+    final filteredDocs = docs.where((doc) {
+      final requestStatus = doc.data()['status']?.toString() ?? 'Pending';
+      return requestStatus.toLowerCase() == status.toLowerCase();
+    }).toList();
+
+    if (filteredDocs.isEmpty) {
+      final message = status == 'Pending'
+          ? 'No pending requests'
+          : status == 'Approved'
+          ? 'No approved requests'
+          : 'No rejected requests';
+
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              status == 'Pending'
+                  ? Icons.pending_actions_rounded
+                  : status == 'Approved'
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.cancel_outlined,
+              size: 54,
+              color: const Color(0xFFBDBDBD),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF777777),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 25),
+      itemCount: filteredDocs.length,
+      itemBuilder: (context, index) {
+        final doc = filteredDocs[index];
+        return requestCard(doc.id, doc.data());
+      },
+    );
+  }
+
+  // ==========================================================
   // BUILD
   // ==========================================================
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
-
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202020),
-        centerTitle: true,
-
-        title: const Text(
-          "C-Off Requests",
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF7F7FB),
+        appBar: AppBar(
+          elevation: 0,
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF202020),
+          centerTitle: true,
+          title: const Text(
+            "C-Off Requests",
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(54),
+            child: Container(
+              color: Colors.white,
+              alignment: Alignment.center,
+              child: TabBar(
+                indicatorColor: const Color(0xFF6C2BD9),
+                indicatorWeight: 3,
+                indicatorSize: TabBarIndicatorSize.label,
+                labelColor: const Color(0xFF6C2BD9),
+                unselectedLabelColor: const Color(0xFF888888),
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                tabs: const [
+                  Tab(text: 'Pending'),
+                  Tab(text: 'Approved'),
+                  Tab(text: 'Rejected'),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
+        body: SafeArea(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('coff_requests')
+                .orderBy('createdAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF6C2BD9)),
+                );
+              }
 
-      body: SafeArea(
-        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('coff_requests')
-              .orderBy('createdAt', descending: true)
-              .snapshots(),
-
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: Color(0xFF6C2BD9)),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    "Unable to load C-Off requests.\n\n"
-                    "${snapshot.error}",
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      "Unable to load C-Off requests.\n\n${snapshot.error}",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red),
+                    ),
                   ),
-                ),
+                );
+              }
+
+              final docs = snapshot.data?.docs ?? [];
+
+              return TabBarView(
+                children: [
+                  _buildStatusList(docs, 'Pending'),
+                  _buildStatusList(docs, 'Approved'),
+                  _buildStatusList(docs, 'Rejected'),
+                ],
               );
-            }
-
-            final docs = snapshot.data?.docs ?? [];
-
-            if (docs.isEmpty) {
-              return const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.event_available_outlined,
-                      size: 55,
-                      color: Color(0xFFBDBDBD),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      "No C-Off requests",
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF777777),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 25),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-
-                return requestCard(doc.id, doc.data());
-              },
-            );
-          },
+            },
+          ),
         ),
       ),
     );

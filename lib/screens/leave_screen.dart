@@ -825,7 +825,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                       ),
                       child: TableCalendar(
                         firstDay: DateTime.now().subtract(
-                          const Duration(days: 30),
+                          const Duration(days: 400),
                         ),
                         lastDay: DateTime(2030),
                         focusedDay: focusedDay,
@@ -1394,74 +1394,74 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       // SEND ONE EMAIL ONLY
       // ========================================================
 
-      try {
-        await emailjs.send(
-          'service_90wr32y',
-          'template_mga5feh',
-          {
-            // ==================================================
-            // EMAIL RECIPIENTS
-            // ==================================================
-            'to_email': primaryEmail,
+      // try {
+      //   await emailjs.send(
+      //     'service_90wr32y',
+      //     'template_mga5feh',
+      //     {
+      //       // ==================================================
+      //       // EMAIL RECIPIENTS
+      //       // ==================================================
+      //       'to_email': primaryEmail,
 
-            'cc_email': ccEmails,
+      //       'cc_email': ccEmails,
 
-            'bcc_email': 'siddheshwar.shingare@en3.ca',
+      //       'bcc_email': 'siddheshwar.shingare@en3.ca',
 
-            // ==================================================
-            // LEAVE INFORMATION
-            // ==================================================
-            'request_type': "Leave",
+      //       // ==================================================
+      //       // LEAVE INFORMATION
+      //       // ==================================================
+      //       'request_type': "Leave",
 
-            'employee_name': userData['name']?.toString() ?? "",
+      //       'employee_name': userData['name']?.toString() ?? "",
 
-            'employee_email': userData['email']?.toString() ?? "",
+      //       'employee_email': userData['email']?.toString() ?? "",
 
-            'leave_type': selectedLeaveType ?? "",
+      //       'leave_type': selectedLeaveType ?? "",
 
-            'leave_duration': leaveDuration,
+      //       'leave_duration': leaveDuration,
 
-            'half_day_session': leaveDuration == "Half Day Only"
-                ? halfDaySession ?? ""
-                : "",
-            'from_date': formatSelectedLeaveDates(),
-            //'from_date': _formatDate(selectedDates.toList().toString()),
+      //       'half_day_session': leaveDuration == "Half Day Only"
+      //           ? halfDaySession ?? ""
+      //           : "",
+      //       'from_date': formatSelectedLeaveDates(),
+      //       //'from_date': _formatDate(selectedDates.toList().toString()),
 
-            'to_date': _formatDate(selectedDates.last),
+      //       'to_date': _formatDate(selectedDates.last),
 
-            'days': _formatLeaveDays(requestedDays),
+      //       'days': _formatLeaveDays(requestedDays),
 
-            'reason': reasonController.text.trim(),
+      //       'reason': reasonController.text.trim(),
 
-            'emergency': emergency ? "Yes" : "No",
-          },
+      //       'emergency': emergency ? "Yes" : "No",
+      //     },
 
-          emailjs.Options(
-            publicKey: '8erlfJzc6WZtfnz0o',
+      //     emailjs.Options(
+      //       publicKey: '8erlfJzc6WZtfnz0o',
 
-            // IMPORTANT:
-            // This private key should NOT be stored
-            // inside a production Flutter application.
-            // Rotate it and move email sending to
-            // Firebase Cloud Functions for production.
-            privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
-          ),
-        );
+      //       // IMPORTANT:
+      //       // This private key should NOT be stored
+      //       // inside a production Flutter application.
+      //       // Rotate it and move email sending to
+      //       // Firebase Cloud Functions for production.
+      //       privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
+      //     ),
+      //   );
 
-        debugPrint("================================");
+      //   debugPrint("================================");
 
-        debugPrint("LEAVE EMAIL SENT SUCCESSFULLY");
+      //   debugPrint("LEAVE EMAIL SENT SUCCESSFULLY");
 
-        debugPrint("TO  = $primaryEmail");
+      //   debugPrint("TO  = $primaryEmail");
 
-        debugPrint("CC  = $ccEmails");
+      //   debugPrint("CC  = $ccEmails");
 
-        debugPrint("BCC = siddheshwar.shingare@en3.ca");
+      //   debugPrint("BCC = siddheshwar.shingare@en3.ca");
 
-        debugPrint("================================");
-      } catch (emailError) {
-        debugPrint("Failed to send leave email: $emailError");
-      }
+      //   debugPrint("================================");
+      // } catch (emailError) {
+      //   debugPrint("Failed to send leave email: $emailError");
+      // }
 
       // ========================================================
       // ADMIN NOTIFICATION

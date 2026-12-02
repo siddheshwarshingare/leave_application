@@ -9,6 +9,100 @@ class LeaveDetailsScreen extends StatelessWidget {
   // ============================================================
   // STATUS BADGE
   // ============================================================
+  List<DateTime> _getSelectedLeaveDates() {
+    final dates = data['selectedDates'];
+
+    if (dates is List) {
+      final result = <DateTime>[];
+
+      for (final item in dates) {
+        if (item is Timestamp) {
+          result.add(item.toDate());
+        } else if (item is DateTime) {
+          result.add(item);
+        }
+      }
+
+      result.sort();
+      return result;
+    }
+
+    // Fallback for older requests.
+    final from = data['fromDate'];
+    final to = data['toDate'];
+
+    if (from is Timestamp && to is Timestamp) {
+      return [from.toDate()];
+    }
+
+    return [];
+  }
+
+  Widget _buildSelectedDatesCard() {
+    final dates = _getSelectedLeaveDates();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                "Selected Leave Dates",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF172033),
+                ),
+              ),
+              Text(
+                "${dates.length} Dates",
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF2563EB),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 10,
+            children: dates.map((date) {
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Text(
+                  DateFormat("EEE, dd MMM yyyy").format(date),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1D4ED8),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _statusBadge(String status) {
     Color color;
@@ -232,6 +326,7 @@ class LeaveDetailsScreen extends StatelessWidget {
       ),
     );
   }
+
   // ============================================================
   // EMPLOYEE INFO ROW
   // ============================================================
@@ -427,7 +522,9 @@ class LeaveDetailsScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 10),
+            const SizedBox(height: 10),
 
+            _buildSelectedDatesCard(),
             Container(
               width: double.infinity,
 

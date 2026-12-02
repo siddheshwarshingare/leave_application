@@ -502,6 +502,30 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     );
   }
 
+  // Safely read employee names because some Firestore user documents
+  // may not contain the optional `name` field.
+  String _getUserName(dynamic user) {
+    Map<String, dynamic> data = {};
+
+    if (user is DocumentSnapshot) {
+      final rawData = user.data();
+      if (rawData is Map<String, dynamic>) {
+        data = rawData;
+      }
+    } else if (user is Map<String, dynamic>) {
+      data = user;
+    }
+
+    final value =
+        data['name'] ??
+        data['fullName'] ??
+        data['employeeName'] ??
+        data['displayName'];
+
+    final name = value?.toString().trim() ?? '';
+    return name.isEmpty ? 'Unknown Employee' : name;
+  }
+
   Future<void> getUsers() async {
     QuerySnapshot snap = await FirebaseFirestore.instance
         .collection('users')
@@ -1334,12 +1358,11 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
               ),
               _bottomNavItem(
                 icon: Icons.access_time_outlined,
-                label: "Attendance",
+                label: "C-OFF",
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("Attendance Screen Coming Soon"),
-                    ),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HRCOffScreen()),
                   );
                   // Navigator.push(
                   //   context,
@@ -1349,6 +1372,23 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                   // );
                 },
               ),
+              // _bottomNavItem(
+              //   icon: Icons.access_time_outlined,
+              //   label: "Attendance",
+              //   onTap: () {
+              //     ScaffoldMessenger.of(context).showSnackBar(
+              //       const SnackBar(
+              //         content: Text("Attendance Screen Coming Soon"),
+              //       ),
+              //     );
+              //     // Navigator.push(
+              //     //   context,
+              //     //   MaterialPageRoute(
+              //     //     builder: (context) => AdminAttendanceScreen(),
+              //     //   ),
+              //     // );
+              //   },
+              // ),
               _bottomNavItem(
                 icon: Icons.event_repeat_rounded,
                 label: "Weekly Off",
@@ -1395,6 +1435,338 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // SELECTED EMPLOYEE LEAVE HISTORY
+  // Shows all statuses for the selected employee. Pending actions
+  // remain exclusively in the Pending Leave Requests section.
+  // ============================================================
+  Widget _buildEmployeeLeaveHistory() {
+    if (selectedUid == null || selectedUid!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+      child: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('leave_requests')
+            .where('uid', isEqualTo: selectedUid)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _historyPanel(
+              title: 'Employee Leave History',
+              child: const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text('Unable to load leave history.'),
+              ),
+            );
+          }
+
+          if (!snapshot.hasData) {
+            return _historyPanel(
+              title: 'Employee Leave History',
+              child: const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(
+                  child: CircularProgressIndicator(color: Color(0xFF6D28D9)),
+                ),
+              ),
+            );
+          }
+
+          final docs = snapshot.data!.docs.toList();
+          docs.sort((a, b) {
+            final aData = a.data() as Map<String, dynamic>;
+            final bData = b.data() as Map<String, dynamic>;
+            final aCreated = aData['createdAt'];
+            final bCreated = bData['createdAt'];
+            final aDate = aCreated is Timestamp
+                ? aCreated.toDate()
+                : DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = bCreated is Timestamp
+                ? bCreated.toDate()
+                : DateTime.fromMillisecondsSinceEpoch(0);
+            return bDate.compareTo(aDate);
+          });
+
+          int approvedCount = 0;
+          int rejectedCount = 0;
+          int pendingCount = 0;
+          for (final doc in docs) {
+            final status =
+                ((doc.data() as Map<String, dynamic>)['status'] ?? '')
+                    .toString()
+                    .toLowerCase();
+            if (status == 'approved') approvedCount++;
+            if (status == 'rejected') rejectedCount++;
+            if (status == 'pending') pendingCount++;
+          }
+
+          final employeeName =
+              users
+                  .where((user) => user.id == selectedUid)
+                  .map((user) => _getUserName(user))
+                  .firstOrNull ??
+              'Selected Employee';
+
+          return _historyPanel(
+            title: 'Employee Leave History',
+            subtitle: employeeName,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _historyCount(
+                        'Approved',
+                        approvedCount,
+                        const Color(0xFF15803D),
+                        const Color(0xFFDCFCE7),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: _historyCount(
+                        'Rejected',
+                        rejectedCount,
+                        const Color(0xFFDC2626),
+                        const Color(0xFFFEE2E2),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: _historyCount(
+                        'Pending',
+                        pendingCount,
+                        const Color(0xFFD97706),
+                        const Color(0xFFFEF3C7),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (docs.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        'No leave history found for this employee.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF8A8FA3),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ...docs.map((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    final status = (data['status'] ?? 'Pending').toString();
+                    final normalizedStatus = status.toLowerCase();
+                    final Color statusColor = normalizedStatus == 'approved'
+                        ? const Color(0xFF15803D)
+                        : normalizedStatus == 'rejected'
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFD97706);
+                    final Color statusBg = normalizedStatus == 'approved'
+                        ? const Color(0xFFDCFCE7)
+                        : normalizedStatus == 'rejected'
+                        ? const Color(0xFFFEE2E2)
+                        : const Color(0xFFFEF3C7);
+                    final daysValue = data['days'];
+                    final days = daysValue is num
+                        ? daysValue.toString()
+                        : (daysValue?.toString() ?? '0');
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 9),
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFAFAFC),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFEDEEF3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  data['leaveType']?.toString() ?? 'Leave',
+                                  style: const TextStyle(
+                                    color: Color(0xFF17133A),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusBg,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  status,
+                                  style: TextStyle(
+                                    color: statusColor,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_month_outlined,
+                                size: 15,
+                                color: Color(0xFF6D28D9),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  formatLeaveDate(
+                                    data['fromDate'],
+                                    data['toDate'],
+                                  ),
+                                  style: const TextStyle(
+                                    color: Color(0xFF596174),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '$days ${days == '1' ? 'day' : 'days'}',
+                                style: const TextStyle(
+                                  color: Color(0xFF374151),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if ((data['reason']?.toString() ?? '')
+                              .trim()
+                              .isNotEmpty) ...[
+                            const SizedBox(height: 7),
+                            Text(
+                              data['reason'].toString(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF8A8FA3),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _historyPanel({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(.035),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFF17133A),
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: Color(0xFF8A8FA3),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _historyCount(
+    String label,
+    int count,
+    Color foreground,
+    Color background,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+              color: foreground,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1553,11 +1925,8 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                   final sortedUsers = List<dynamic>.from(users);
 
                   sortedUsers.sort((a, b) {
-                    final nameA =
-                        a['name']?.toString().trim().toLowerCase() ?? '';
-                    final nameB =
-                        b['name']?.toString().trim().toLowerCase() ?? '';
-
+                    final nameA = _getUserName(a).toLowerCase();
+                    final nameB = _getUserName(b).toLowerCase();
                     return nameA.compareTo(nameB);
                   });
 
@@ -1577,8 +1946,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                           // ------------------------------------------------
 
                           final filteredUsers = sortedUsers.where((user) {
-                            final name =
-                                user['name']?.toString().toLowerCase() ?? '';
+                            final name = _getUserName(user).toLowerCase();
 
                             return name.contains(searchText.toLowerCase());
                           }).toList();
@@ -1662,11 +2030,9 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
                                               final String uid = user.id;
 
-                                              final String name =
-                                                  user['name']
-                                                      ?.toString()
-                                                      .trim() ??
-                                                  "Unknown Employee";
+                                              final String name = _getUserName(
+                                                user,
+                                              );
 
                                               final bool isSelected =
                                                   selectedUid == uid;
@@ -1808,11 +2174,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                               ? "Select Employee"
                               : users
                                         .where((user) => user.id == selectedUid)
-                                        .map(
-                                          (user) =>
-                                              user['name']?.toString() ??
-                                              "Unknown Employee",
-                                        )
+                                        .map((user) => _getUserName(user))
                                         .firstOrNull ??
                                     "Select Employee",
                           style: TextStyle(
@@ -2169,7 +2531,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
             const SizedBox(height: 8),
 
             // ==========================================================
-            // LEAVE REQUESTS
+            // PENDING LEAVE REQUESTS (pending items only)
             // ==========================================================
             Column(
               children: [
@@ -2912,6 +3274,11 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                 ),
               ],
             ),
+
+            // ==========================================================
+            // SELECTED EMPLOYEE LEAVE HISTORY
+            // ==========================================================
+            _buildEmployeeLeaveHistory(),
           ],
         ),
       ),
