@@ -500,24 +500,24 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 
       for (final receiverEmail in notifyEmails) {
         try {
-          // await emailjs.send(
-          //   'service_90wr32y',
-          //   'template_mga5feh',
-          //   {
-          //     'to_email': receiverEmail,
-          //     'employee_name': userDoc['name'],
-          //     'employee_email': userDoc['email'],
-          //     'leave_type': selectedLeaveType,
-          //     'from_date': fromDate.toString().split(' ')[0],
-          //     'to_date': toDate.toString().split(' ')[0],
-          //     'days': requestedDays.toString(),
-          //     'reason': reasonController.text.trim(),
-          //   },
-          //   emailjs.Options(
-          //     publicKey: '8erlfJzc6WZtfnz0o',
-          //     privateKey: const String.fromEnvironment('wRTOsFZnkQi6yxQX7D-rF'),
-          //   ),
-          // );
+          await emailjs.send(
+            'service_90wr32y',
+            'template_mga5feh',
+            {
+              'to_email': receiverEmail,
+              'employee_name': userDoc['name'],
+              'employee_email': userDoc['email'],
+              'leave_type': selectedLeaveType,
+              'from_date': fromDate.toString().split(' ')[0],
+              'to_date': toDate.toString().split(' ')[0],
+              'days': requestedDays.toString(),
+              'reason': reasonController.text.trim(),
+            },
+            emailjs.Options(
+              publicKey: '8erlfJzc6WZtfnz0o',
+              privateKey: const String.fromEnvironment('wRTOsFZnkQi6yxQX7D-rF'),
+            ),
+          );
 
           debugPrint("Leave email sent to: $receiverEmail");
         } catch (emailError) {
