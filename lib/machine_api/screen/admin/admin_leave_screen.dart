@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:leave_application/machine_api/screen/admin/all_employee_leave_details_screen.dart';
 import 'package:leave_application/screens/admin_attedance_screen.dart';
 
 import 'package:leave_application/screens/hr_coff_screen.dart';
