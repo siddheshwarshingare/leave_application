@@ -59,7 +59,49 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
   }
 
   // ============================================================
-  // SAVE
+  // SEARCH EMPLOYEE
+  // ============================================================
+
+  Future<void> showEmployeeSearch(
+    List<QueryDocumentSnapshot> employeeList,
+  ) async {
+    final selectedEmployee = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return _EmployeeSearchSheet(
+          employees: employeeList,
+          selectedUid: selectedUid,
+        );
+      },
+    );
+
+    if (!mounted || selectedEmployee == null) return;
+
+    final index = employeeList.indexWhere((doc) => doc.id == selectedEmployee);
+
+    if (index == -1) return;
+
+    final data = employeeList[index].data() as Map<String, dynamic>;
+
+    setState(() {
+      selectedUid = selectedEmployee;
+
+      final weeklyOff = data['weeklyOff'];
+
+      selectedDays = weeklyOff is List
+          ? weeklyOff.map((e) => e.toString()).toSet()
+          : <String>{};
+    });
+  }
+
+  // ============================================================
+  // SAVE WEEKLY OFF
   // ============================================================
 
   Future<void> saveWeeklyOff() async {
@@ -113,98 +155,52 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
   Widget dayItem(String day) {
     final isSelected = selectedDays.contains(day);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-
-      onTap: () {
-        setState(() {
-          if (isSelected) {
-            selectedDays.remove(day);
-          } else {
-            selectedDays.add(day);
-          }
-        });
-      },
-
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 9),
-
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFF0E9FF) : Colors.white,
-
-          borderRadius: BorderRadius.circular(14),
-
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF6D28D9)
-                : const Color(0xFFE5E7EB),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: selectedUid == null
+            ? null
+            : () {
+                setState(() {
+                  if (isSelected) {
+                    selectedDays.remove(day);
+                  } else {
+                    selectedDays.add(day);
+                  }
+                });
+              },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFF0E9FF) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF6D28D9)
+                  : const Color(0xFFE5E7EB),
+            ),
           ),
-        ),
-
-        child: Row(
-          children: [
-            // ======================================================
-            // CHECKBOX
-            // ======================================================
-            Container(
-              width: 22,
-              height: 22,
-
-              decoration: BoxDecoration(
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  day,
+                  style: const TextStyle(
+                    color: Color(0xFF374151),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Icon(
+                isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 color: isSelected
                     ? const Color(0xFF6D28D9)
-                    : Colors.transparent,
-
-                borderRadius: BorderRadius.circular(6),
-
-                border: Border.all(
-                  color: isSelected
-                      ? const Color(0xFF6D28D9)
-                      : const Color(0xFFD1D5DB),
-                ),
+                    : const Color(0xFF9CA3AF),
               ),
-
-              child: isSelected
-                  ? const Icon(Icons.check, color: Colors.white, size: 15)
-                  : null,
-            ),
-
-            const SizedBox(width: 12),
-
-            // ======================================================
-            // DAY
-            // ======================================================
-            Expanded(
-              child: Text(
-                day,
-
-                style: TextStyle(
-                  color: isSelected
-                      ? const Color(0xFF6D28D9)
-                      : const Color(0xFF374151),
-
-                  fontSize: 14,
-
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ),
-
-            // ======================================================
-            // LABEL
-            // ======================================================
-            if (isSelected)
-              const Text(
-                "Weekly Off",
-                style: TextStyle(
-                  color: Color(0xFF6D28D9),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -221,14 +217,11 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
       appBar: AppBar(
         backgroundColor: Colors.white,
-
         elevation: 0,
-
         surfaceTintColor: Colors.white,
 
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Color(0xFF17133A)),
-
           onPressed: () {
             Navigator.pop(context);
           },
@@ -236,7 +229,6 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
         title: const Text(
           "Manage Weekly Off",
-
           style: TextStyle(
             color: Color(0xFF17133A),
             fontSize: 20,
@@ -259,11 +251,11 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
             return Center(child: Text("Error: ${snapshot.error}"));
           }
 
-          final employees = snapshot.data?.docs ?? [];
+          // EMPLOYEE LIST
+          final employeeList = snapshot.data?.docs ?? [];
 
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-
             padding: const EdgeInsets.all(18),
 
             child: Column(
@@ -273,14 +265,12 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                 // ==================================================
                 // HEADER
                 // ==================================================
+
                 Container(
                   width: double.infinity,
-
                   padding: const EdgeInsets.all(18),
-
                   decoration: BoxDecoration(
                     color: Colors.white,
-
                     borderRadius: BorderRadius.circular(20),
                   ),
 
@@ -297,11 +287,9 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-
                           children: [
                             Text(
                               "Employee Weekly Off",
-
                               style: TextStyle(
                                 color: Color(0xFF17133A),
                                 fontSize: 17,
@@ -313,7 +301,6 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
                             Text(
                               "Set different weekly offs for employees",
-
                               style: TextStyle(
                                 color: Color(0xFF8A8FA3),
                                 fontSize: 11,
@@ -329,11 +316,10 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                 const SizedBox(height: 18),
 
                 // ==================================================
-                // EMPLOYEE
+                // EMPLOYEE SELECTOR
                 // ==================================================
                 const Text(
                   "Select Employee",
-
                   style: TextStyle(
                     color: Color(0xFF17133A),
                     fontSize: 13,
@@ -343,115 +329,80 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
                 const SizedBox(height: 8),
 
-                Container(
-                  width: double.infinity,
+                InkWell(
+                  onTap: employeeList.isEmpty
+                      ? null
+                      : () => showEmployeeSearch(employeeList),
+                  borderRadius: BorderRadius.circular(14),
 
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
 
-                  decoration: BoxDecoration(
-                    color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
 
-                    borderRadius: BorderRadius.circular(14),
-
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                  ),
-
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: selectedUid,
-
-                      isExpanded: true,
-
-                      hint: const Text(
-                        "Choose employee",
-                        style: TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 13,
-                        ),
-                      ),
-
-                      items: employees.map((doc) {
-                        final data = doc.data() as Map<String, dynamic>;
-
-                        final name = data['name']?.toString() ?? "Employee";
-
-                        final department = data['department']?.toString() ?? "";
-
-                        return DropdownMenuItem<String>(
-                          value: doc.id,
-
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0E9FF),
-
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  color: Color(0xFF6D28D9),
-                                  size: 18,
-                                ),
-                              ),
-
-                              const SizedBox(width: 10),
-
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                                  children: [
-                                    Text(
-                                      name,
-
-                                      style: const TextStyle(
-                                        color: Color(0xFF374151),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-
-                                    if (department.isNotEmpty)
-                                      Text(
-                                        department,
-
-                                        style: const TextStyle(
-                                          color: Color(0xFF9CA3AF),
-                                          fontSize: 9,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0E9FF),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        );
-                      }).toList(),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: Color(0xFF6D28D9),
+                            size: 18,
+                          ),
+                        ),
 
-                      onChanged: (uid) {
-                        if (uid == null) {
-                          return;
-                        }
+                        const SizedBox(width: 10),
 
-                        final doc = employees.firstWhere(
-                          (element) => element.id == uid,
-                        );
+                        Expanded(
+                          child: Builder(
+                            builder: (context) {
+                              final selectedEmployees = employeeList.where(
+                                (doc) => doc.id == selectedUid,
+                              );
 
-                        final data = doc.data() as Map<String, dynamic>;
+                              String employeeName = "Choose employee";
 
-                        setState(() {
-                          selectedUid = uid;
-                        });
+                              if (selectedEmployees.isNotEmpty) {
+                                final data =
+                                    selectedEmployees.first.data()
+                                        as Map<String, dynamic>;
 
-                        loadWeeklyOff(data);
-                      },
+                                employeeName =
+                                    data['name']?.toString() ?? "Employee";
+                              }
+
+                              return Text(
+                                employeeName,
+                                style: TextStyle(
+                                  color: selectedUid == null
+                                      ? const Color(0xFF9CA3AF)
+                                      : const Color(0xFF374151),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -463,7 +414,6 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                 // ==================================================
                 const Text(
                   "Select Weekly Off",
-
                   style: TextStyle(
                     color: Color(0xFF17133A),
                     fontSize: 13,
@@ -475,7 +425,6 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
                 const Text(
                   "You can select one or multiple days",
-
                   style: TextStyle(color: Color(0xFF8A8FA3), fontSize: 10),
                 ),
 
@@ -490,7 +439,6 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                 // ==================================================
                 SizedBox(
                   width: double.infinity,
-
                   height: 52,
 
                   child: ElevatedButton(
@@ -500,11 +448,8 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6D28D9),
-
                       disabledBackgroundColor: const Color(0xFFD1D5DB),
-
                       elevation: 0,
-
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -514,16 +459,13 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
                         ? const SizedBox(
                             width: 21,
                             height: 21,
-
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-
                               color: Colors.white,
                             ),
                           )
                         : const Text(
                             "Save Changes",
-
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 14,
@@ -536,6 +478,327 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _EmployeeSearchSheet extends StatefulWidget {
+  final List<QueryDocumentSnapshot> employees;
+  final String? selectedUid;
+
+  const _EmployeeSearchSheet({
+    required this.employees,
+    required this.selectedUid,
+  });
+
+  @override
+  State<_EmployeeSearchSheet> createState() => _EmployeeSearchSheetState();
+}
+
+class _EmployeeSearchSheetState extends State<_EmployeeSearchSheet> {
+  late final TextEditingController searchController;
+
+  String searchQuery = "";
+
+  @override
+  void initState() {
+    super.initState();
+    searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+
+    final availableHeight = media.size.height - media.viewInsets.bottom - 24;
+
+    final sheetHeight = availableHeight
+        .clamp(220.0, media.size.height * 0.85)
+        .toDouble();
+
+    final filteredEmployees = widget.employees.where((doc) {
+      final data = doc.data() as Map<String, dynamic>;
+
+      final name = data['name']?.toString() ?? "";
+
+      return name.toLowerCase().contains(searchQuery.trim().toLowerCase());
+    }).toList();
+
+    return SizedBox(
+      height: sheetHeight,
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+
+          // HANDLE
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD1D5DB),
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // TITLE
+          const Text(
+            "Select Employee",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF17133A),
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          const Text(
+            "Search and select an employee",
+            style: TextStyle(fontSize: 11, color: Color(0xFF8A8FA3)),
+          ),
+
+          // SEARCH FIELD
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: searchController,
+              autofocus: true,
+
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value;
+                });
+              },
+
+              decoration: InputDecoration(
+                hintText: "Search employee...",
+                hintStyle: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF9CA3AF),
+                ),
+
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: Color(0xFF6D28D9),
+                ),
+
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          searchController.clear();
+
+                          setState(() {
+                            searchQuery = "";
+                          });
+                        },
+                      )
+                    : null,
+
+                filled: true,
+                fillColor: const Color(0xFFF9FAFB),
+
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                ),
+
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF6D28D9),
+                    width: 1.3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // EMPLOYEE COUNT
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                const Text(
+                  "Employees",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17133A),
+                  ),
+                ),
+
+                const Spacer(),
+
+                Text(
+                  "${filteredEmployees.length} found",
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF9CA3AF),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // EMPLOYEE LIST
+          Expanded(
+            child: filteredEmployees.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.person_search_rounded,
+                          size: 42,
+                          color: Color(0xFFD1D5DB),
+                        ),
+
+                        SizedBox(height: 10),
+
+                        Text(
+                          "No employees found",
+                          style: TextStyle(
+                            color: Color(0xFF8A8FA3),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+
+                    physics: const BouncingScrollPhysics(),
+
+                    itemCount: filteredEmployees.length,
+
+                    itemBuilder: (context, index) {
+                      final doc = filteredEmployees[index];
+
+                      final data = doc.data() as Map<String, dynamic>;
+
+                      final name = data['name']?.toString() ?? "Employee";
+
+                      final department = data['department']?.toString() ?? "";
+
+                      final isSelected = doc.id == widget.selectedUid;
+
+                      return InkWell(
+                        onTap: () {
+                          Navigator.pop(context, doc.id);
+                        },
+
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFF0E9FF)
+                                : Colors.white,
+
+                            borderRadius: BorderRadius.circular(12),
+
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF6D28D9)
+                                  : const Color(0xFFF3F4F6),
+                            ),
+                          ),
+
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0E9FF),
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: Color(0xFF6D28D9),
+                                  size: 20,
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+
+                                  children: [
+                                    Text(
+                                      name,
+                                      style: const TextStyle(
+                                        color: Color(0xFF374151),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+
+                                    if (department.isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+
+                                      Text(
+                                        department,
+                                        style: const TextStyle(
+                                          color: Color(0xFF9CA3AF),
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+
+                              Icon(
+                                isSelected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.arrow_forward_ios_rounded,
+
+                                color: isSelected
+                                    ? const Color(0xFF6D28D9)
+                                    : const Color(0xFFD1D5DB),
+
+                                size: isSelected ? 19 : 14,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+
+          const SizedBox(height: 10),
+        ],
       ),
     );
   }
