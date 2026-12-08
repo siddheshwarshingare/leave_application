@@ -14,7 +14,9 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
   DateTime selectedDay = DateTime.now();
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-
+  static const Color pendingColor = Color(0xFF3B82F6); // Blue
+  static const Color approvedColor = Color(0xFF22C55E); // Green
+  static const Color rejectedColor = Color(0xFFEF4444); // Red
   // ============================================================
   // COLORS
   // ============================================================
@@ -22,13 +24,13 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
   static const Color primary = Color(0xFF6D28D9);
 
   // Pending / Applied
-  static const Color pendingColor = Color(0xFF22C55E);
+  // static const Color pendingColor = Color(0xFF22C55E);
 
-  // Approved
-  static const Color approvedColor = Color(0xFFFF3B30);
+  // // Approved
+  // static const Color approvedColor = Color(0xFFFF3B30);
 
-  // Rejected
-  static const Color rejectedColor = Color(0xFF3B82F6);
+  // // Rejected
+  // static const Color rejectedColor = Color(0xFF3B82F6);
 
   // ============================================================
   // LEAVE REQUESTS
@@ -98,22 +100,33 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
     List<QueryDocumentSnapshot> docs,
   ) {
     final selected = onlyDate(date);
-
     final List<Map<String, dynamic>> result = [];
 
     for (final doc in docs) {
       final data = doc.data() as Map<String, dynamic>;
 
-      final from = firebaseDate(data['fromDate']);
+      final selectedDates = data['selectedDates'];
 
-      final to = firebaseDate(data['toDate']);
+      bool matches = false;
 
-      if (from == null || to == null) {
-        continue;
+      // 1. Use actual selected dates when available
+      if (selectedDates is List && selectedDates.isNotEmpty) {
+        matches = selectedDates.any((value) {
+          final leaveDate = firebaseDate(value);
+
+          return leaveDate != null && isSameDay(leaveDate, selected);
+        });
+      } else {
+        // 2. Fallback for older requests
+        final from = firebaseDate(data['fromDate']);
+        final to = firebaseDate(data['toDate']);
+
+        if (from != null && to != null) {
+          matches = !selected.isBefore(from) && !selected.isAfter(to);
+        }
       }
 
-      // Is selected date inside leave range?
-      if (!selected.isBefore(from) && !selected.isAfter(to)) {
+      if (matches) {
         result.add({...data, 'id': doc.id});
       }
     }
