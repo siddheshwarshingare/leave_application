@@ -20,6 +20,74 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
     super.dispose();
   }
 
+  Future<void> _deletePendingLeaveRequest(String requestId) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Leave Request'),
+        content: const Text(
+          'Are you sure you want to delete this pending leave request?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+
+      final requestRef = FirebaseFirestore.instance
+          .collection('leave_requests')
+          .doc(requestId);
+
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final snapshot = await transaction.get(requestRef);
+
+        if (!snapshot.exists) {
+          throw Exception('Request not found');
+        }
+
+        final data = snapshot.data()!;
+
+        if (data['uid'] != uid) {
+          throw Exception('You cannot delete this request');
+        }
+
+        if (data['status'] != 'Pending') {
+          throw Exception('Only pending requests can be deleted');
+        }
+
+        transaction.delete(requestRef);
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Leave request deleted successfully')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to delete request: $e')));
+    }
+  }
+
   Widget _leaveInfo({
     required IconData icon,
     required String title,
@@ -559,7 +627,23 @@ class _LeaveHistoryScreenState extends State<LeaveHistoryScreen> {
                                                     shape: BoxShape.circle,
                                                   ),
                                                 ),
-
+                                                if (status == 'Pending') ...[
+                                                  const SizedBox(width: 5),
+                                                  IconButton(
+                                                    tooltip: 'Delete Request',
+                                                    onPressed: () {
+                                                      _deletePendingLeaveRequest(
+                                                        doc.id,
+                                                      );
+                                                    },
+                                                    icon: const Icon(
+                                                      Icons
+                                                          .delete_outline_rounded,
+                                                      color: Color(0xFFDC2626),
+                                                      size: 21,
+                                                    ),
+                                                  ),
+                                                ],
                                                 const SizedBox(width: 6),
 
                                                 Text(

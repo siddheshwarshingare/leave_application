@@ -61,22 +61,43 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
   // ============================================================
   // SEARCH EMPLOYEE
   // ============================================================
-
   Future<void> showEmployeeSearch(
     List<QueryDocumentSnapshot> employeeList,
   ) async {
-    final selectedEmployee = await showModalBottomSheet<String>(
+    final selectedEmployee = await showGeneralDialog<String>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return _EmployeeSearchSheet(
-          employees: employeeList,
-          selectedUid: selectedUid,
+      barrierDismissible: true,
+      barrierLabel: 'Employee Search',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                margin: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: _EmployeeSearchSheet(
+                  employees: employeeList,
+                  selectedUid: selectedUid,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -1),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
         );
       },
     );
@@ -98,9 +119,7 @@ class _ManageWeeklyOffScreenState extends State<ManageWeeklyOffScreen> {
           ? weeklyOff.map((e) => e.toString()).toSet()
           : <String>{};
     });
-  }
-
-  // ============================================================
+  } // ============================================================
   // SAVE WEEKLY OFF
   // ============================================================
 

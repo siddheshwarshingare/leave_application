@@ -12,7 +12,9 @@ class LeaveDetailsScreen extends StatelessWidget {
   List<DateTime> _getSelectedLeaveDates() {
     final dates = data['selectedDates'];
 
-    if (dates is List) {
+    // 1. NEW REQUEST FORMAT
+    // Use individually selected dates when available.
+    if (dates is List && dates.isNotEmpty) {
       final result = <DateTime>[];
 
       for (final item in dates) {
@@ -27,12 +29,44 @@ class LeaveDetailsScreen extends StatelessWidget {
       return result;
     }
 
-    // Fallback for older requests.
+    // 2. OLD REQUEST FORMAT
+    // Generate weekdays using fromDate and toDate.
     final from = data['fromDate'];
     final to = data['toDate'];
 
-    if (from is Timestamp && to is Timestamp) {
-      return [from.toDate()];
+    DateTime? start;
+    DateTime? end;
+
+    if (from is Timestamp) {
+      start = from.toDate();
+    } else if (from is DateTime) {
+      start = from;
+    }
+
+    if (to is Timestamp) {
+      end = to.toDate();
+    } else if (to is DateTime) {
+      end = to;
+    }
+
+    if (start != null && end != null) {
+      final result = <DateTime>[];
+
+      DateTime current = DateTime(start.year, start.month, start.day);
+
+      final lastDate = DateTime(end.year, end.month, end.day);
+
+      while (!current.isAfter(lastDate)) {
+        // Monday to Friday
+        if (current.weekday != DateTime.saturday &&
+            current.weekday != DateTime.sunday) {
+          result.add(current);
+        }
+
+        current = current.add(const Duration(days: 1));
+      }
+
+      return result;
     }
 
     return [];

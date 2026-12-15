@@ -454,6 +454,8 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
 
   DateTime? fromDate;
   DateTime? toDate;
+  String? assignedWfhId;
+  bool loadingAssignment = true;
 
   double totalDays = 0;
 
@@ -475,7 +477,7 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
   void initState() {
     super.initState();
     loadEmployeeWeeklyOff();
-
+    loadAssignedWfhDates();
     loadEmployeesAndAdmins();
   }
 
@@ -487,6 +489,63 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
   void dispose() {
     reasonController.dispose();
     super.dispose();
+  }
+
+  // ============================================================
+  // LOAD ADMIN-ASSIGNED WFH DATES (READ ONLY)
+  // ============================================================
+  Future<void> loadAssignedWfhDates() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw Exception('User is not logged in');
+      final snap = await FirebaseFirestore.instance
+          .collection('wfh_assignments')
+          .where('uid', isEqualTo: user.uid)
+          .get();
+      if (snap.docs.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          loadingAssignment = false;
+          fromDate = null;
+          toDate = null;
+        });
+        return;
+      }
+      // Use the newest assignment; previous assignment records remain as history.
+      final docs = [...snap.docs];
+      docs.sort((a, b) {
+        final av = a.data()['createdAt'];
+        final bv = b.data()['createdAt'];
+        final ad = av is Timestamp
+            ? av.toDate()
+            : DateTime.fromMillisecondsSinceEpoch(0);
+        final bd = bv is Timestamp
+            ? bv.toDate()
+            : DateTime.fromMillisecondsSinceEpoch(0);
+        return bd.compareTo(ad);
+      });
+      final doc = docs.first;
+      final data = doc.data();
+      final from = data['fromDate'];
+      final to = data['toDate'];
+      if (from is! Timestamp || to is! Timestamp)
+        throw Exception('Assigned dates are invalid');
+      if (!mounted) return;
+      setState(() {
+        assignedWfhId = doc.id;
+        fromDate = DateTime(
+          from.toDate().year,
+          from.toDate().month,
+          from.toDate().day,
+        );
+        toDate = DateTime(to.toDate().year, to.toDate().month, to.toDate().day);
+        loadingAssignment = false;
+      });
+      calculateTotalDays();
+    } catch (e) {
+      debugPrint('Failed to load assigned WFH dates: $e');
+      if (mounted) setState(() => loadingAssignment = false);
+    }
   }
 
   // ============================================================
@@ -784,9 +843,12 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
     // DATE VALIDATION
     // ==========================================================
 
-    if (fromDate == null || toDate == null) {
+    if (loadingAssignment ||
+        assignedWfhId == null ||
+        fromDate == null ||
+        toDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select From Date and To Date")),
+        const SnackBar(content: Text("No WFH dates assigned by Admin")),
       );
 
       return;
@@ -823,6 +885,38 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
       }
 
       final String uid = currentUser.uid;
+      if (assignedWfhId == null) throw Exception('No WFH assignment found');
+      final assignmentDoc = await FirebaseFirestore.instance
+          .collection('wfh_assignments')
+          .doc(assignedWfhId)
+          .get();
+      if (!assignmentDoc.exists || assignmentDoc.data()?['uid'] != uid) {
+        throw Exception('WFH assignment not found. Please contact Admin.');
+      }
+      final assignedFrom = assignmentDoc.data()?['fromDate'];
+      final assignedTo = assignmentDoc.data()?['toDate'];
+      if (assignedFrom is! Timestamp ||
+          assignedTo is! Timestamp ||
+          !DateTime(
+            fromDate!.year,
+            fromDate!.month,
+            fromDate!.day,
+          ).isAtSameMomentAs(
+            DateTime(
+              assignedFrom.toDate().year,
+              assignedFrom.toDate().month,
+              assignedFrom.toDate().day,
+            ),
+          ) ||
+          !DateTime(toDate!.year, toDate!.month, toDate!.day).isAtSameMomentAs(
+            DateTime(
+              assignedTo.toDate().year,
+              assignedTo.toDate().month,
+              assignedTo.toDate().day,
+            ),
+          )) {
+        throw Exception('Assigned WFH dates have changed. Reopen this screen.');
+      }
 
       // ==========================================================
       // FETCH EMPLOYEE DATA
@@ -934,6 +1028,8 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
         "employeeEmail": employeeEmail,
 
         "leaveType": "WFH",
+
+        "wfhAssignmentId": assignedWfhId,
 
         "leaveDuration": "Full Day",
 
@@ -1481,7 +1577,17 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
               // ========================================================
               // DATES
               // ========================================================
-              _sectionLabel("WFH Dates"),
+              _sectionLabel("Admin Assigned WFH Dates"),
+
+              if (loadingAssignment) const LinearProgressIndicator(),
+              if (!loadingAssignment && fromDate == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    "No WFH dates assigned by Admin yet.",
+                    style: TextStyle(color: Colors.red, fontSize: 12),
+                  ),
+                ),
 
               Row(
                 children: [
@@ -1490,7 +1596,7 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
                       title: "From Date",
                       date: fromDate,
                       icon: Icons.calendar_today_rounded,
-                      onTap: pickFromDate,
+                      onTap: () {},
                     ),
                   ),
 
@@ -1501,7 +1607,7 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
                       title: "To Date",
                       date: toDate,
                       icon: Icons.event_rounded,
-                      onTap: pickToDate,
+                      onTap: () {},
                     ),
                   ),
                 ],

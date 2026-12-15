@@ -2,7 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:leave_application/machine_api/screen/admin/add_holiday_dialog.dart';
 import 'package:leave_application/machine_api/screen/admin/admin_leave_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/all_employee_leave_details_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/all_employee_leave_details_screen_excel.dart';
+import 'package:leave_application/machine_api/screen/admin/assign_wfh_screen.dart';
 import 'package:leave_application/screens/admin_attedance_screen.dart';
 
 import 'package:leave_application/screens/hr_coff_screen.dart';
@@ -11,6 +15,7 @@ import 'package:leave_application/screens/login_screen.dart';
 import 'package:leave_application/screens/profile_screen.dart';
 import 'package:leave_application/screens/signup_screen.dart';
 import 'package:leave_application/screens/weekly_off_screen.dart';
+import 'package:leave_application/screens/wfh_request_screen.dart';
 import 'package:leave_application/services/email_service.dart';
 import 'package:leave_application/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +47,275 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     getUsers();
     //  getLeaveData();
     // markAllRead();
+  }
+
+  double _leaveNumber(dynamic value) {
+    return double.tryParse(value?.toString() ?? '0') ?? 0.0;
+  }
+
+  String _formatBalance(double value) {
+    if (value == value.roundToDouble()) {
+      return value.toInt().toString();
+    }
+    return value.toString();
+  }
+
+  Widget _buildEmailRow(String label, String email) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 85,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF8A8FA3),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              email.isEmpty ? 'Not available' : email,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF374151),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  double leaveValue(dynamic value) {
+    return double.tryParse(value?.toString() ?? '0') ?? 0.0;
+  }
+
+  String leaveString(double value) {
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+  }
+
+  // APPROVE: Deduct leave and update request together.
+  Future<void> approveLeaveBalance({
+    required String requestId,
+    required String uid,
+    required String leaveType,
+    required double days,
+  }) async {
+    final db = FirebaseFirestore.instance;
+
+    final requestRef = db.collection('leave_requests').doc(requestId);
+    final balanceRef = db.collection('toatl_leave').doc(uid);
+
+    await db.runTransaction((transaction) async {
+      final requestSnapshot = await transaction.get(requestRef);
+      final balanceSnapshot = await transaction.get(balanceRef);
+
+      if (!requestSnapshot.exists || !balanceSnapshot.exists) {
+        throw Exception('Leave request or employee balance not found');
+      }
+
+      final request = requestSnapshot.data()!;
+      final balance = balanceSnapshot.data()!;
+
+      // Only Pending requests can be approved.
+      if (request['status'] != 'Pending') {
+        throw Exception('This request is not Pending');
+      }
+
+      final cl = leaveValue(balance['Cl']);
+      final sl = leaveValue(balance['Sl']);
+      final coff = leaveValue(balance['coffCl']);
+
+      final carryCl = leaveValue(balance['carryForwardCl']);
+      final carrySl = leaveValue(balance['carryForwardSl']);
+
+      final now = DateTime.now();
+
+      final carryActive =
+          now.year == 2027 &&
+          !now.isBefore(DateTime(2027, 1, 1)) &&
+          now.isBefore(DateTime(2027, 4, 1)) &&
+          balance['carryForwardYear'] == 2026 &&
+          balance['carryForwardExpired'] != true;
+
+      double carryDeducted = 0;
+      double currentDeducted = 0;
+
+      final Map<String, dynamic> updates = {};
+
+      if (leaveType == 'Casual Leave' || leaveType == 'Sick Leave') {
+        final isCL = leaveType == 'Casual Leave';
+
+        final current = isCL ? cl : sl;
+        final carry = isCL ? carryCl : carrySl;
+
+        final usableCarry = carryActive ? carry : 0.0;
+
+        final available = current + usableCarry;
+
+        if (days <= 0 || days > available) {
+          throw Exception('Only ${leaveString(available)} days available');
+        }
+
+        carryDeducted = days < usableCarry ? days : usableCarry;
+
+        currentDeducted = days - carryDeducted;
+
+        if (isCL) {
+          updates['Cl'] = leaveString(cl - currentDeducted);
+          updates['carryForwardCl'] = leaveString(carryCl - carryDeducted);
+        } else {
+          updates['Sl'] = leaveString(sl - currentDeducted);
+          updates['carryForwardSl'] = leaveString(carrySl - carryDeducted);
+        }
+      } else if (leaveType == 'C-OFF' || leaveType == 'COFF') {
+        if (days <= 0 || days > coff) {
+          throw Exception('Only ${leaveString(coff)} C-OFF available');
+        }
+
+        updates['coffCl'] = leaveString(coff - days);
+      } else if (leaveType != 'UnPaid Leave') {
+        throw Exception('Invalid leave type');
+      }
+
+      transaction.update(balanceRef, updates);
+
+      transaction.update(requestRef, {
+        'status': 'Approved',
+        'deductedCarryForward': carryDeducted,
+        'deductedCurrent': currentDeducted,
+        'approvedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  // REJECT: Change status only. Never touch leave balance.
+  Future<void> rejectLeaveRequest(String requestId) async {
+    final requestRef = FirebaseFirestore.instance
+        .collection('leave_requests')
+        .doc(requestId);
+
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final snapshot = await transaction.get(requestRef);
+
+      if (!snapshot.exists) {
+        throw Exception('Leave request not found');
+      }
+
+      if (snapshot.data()?['status'] != 'Pending') {
+        throw Exception('Only Pending requests can be rejected');
+      }
+
+      transaction.update(requestRef, {
+        'status': 'Rejected',
+        'rejectedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  Future<void> approveBalanceTransaction({
+    required String requestId,
+    required String uid,
+    required String leaveType,
+    required double days,
+  }) async {
+    final firestore = FirebaseFirestore.instance;
+
+    final requestRef = firestore.collection('leave_requests').doc(requestId);
+    final balanceRef = firestore.collection('toatl_leave').doc(uid);
+
+    await firestore.runTransaction((transaction) async {
+      final requestSnapshot = await transaction.get(requestRef);
+      final balanceSnapshot = await transaction.get(balanceRef);
+
+      if (!requestSnapshot.exists || !balanceSnapshot.exists) {
+        throw Exception('Leave request or balance not found');
+      }
+
+      final request = requestSnapshot.data()!;
+      final balance = balanceSnapshot.data()!;
+
+      if (request['status'] == 'Approved') {
+        throw Exception('Already Approved');
+      }
+
+      double currentCL = _leaveNumber(balance['Cl']);
+      double currentSL = _leaveNumber(balance['Sl']);
+      double currentCoff = _leaveNumber(balance['coffCl']);
+
+      double carryCL = _leaveNumber(balance['carryForwardCl']);
+      double carrySL = _leaveNumber(balance['carryForwardSl']);
+
+      double deductCarry = 0;
+      double deductCurrent = 0;
+
+      final now = DateTime.now();
+
+      final carryForwardActive =
+          balance['carryForwardExpired'] != true &&
+          balance['carryForwardYear'] == 2026 &&
+          now.isBefore(DateTime(2027, 4, 1));
+
+      Map<String, dynamic> updates = {};
+
+      if (leaveType == 'Casual Leave' || leaveType == 'Sick Leave') {
+        double currentBalance = leaveType == 'Casual Leave'
+            ? currentCL
+            : currentSL;
+
+        double carryBalance = leaveType == 'Casual Leave' ? carryCL : carrySL;
+
+        double usableCarry = carryForwardActive ? carryBalance : 0;
+
+        double totalAvailable = currentBalance + usableCarry;
+
+        if (days > totalAvailable) {
+          throw Exception(
+            'Only ${_formatBalance(totalAvailable)} days available',
+          );
+        }
+
+        deductCarry = days < usableCarry ? days : usableCarry;
+        deductCurrent = days - deductCarry;
+
+        if (leaveType == 'Casual Leave') {
+          updates['carryForwardCl'] = _formatBalance(carryCL - deductCarry);
+
+          updates['Cl'] = _formatBalance(currentCL - deductCurrent);
+        } else {
+          updates['carryForwardSl'] = _formatBalance(carrySL - deductCarry);
+
+          updates['Sl'] = _formatBalance(currentSL - deductCurrent);
+        }
+      } else if (leaveType == 'C-OFF' || leaveType == 'COFF') {
+        if (days > currentCoff) {
+          throw Exception(
+            'Only ${_formatBalance(currentCoff)} C-OFF available',
+          );
+        }
+
+        updates['coffCl'] = _formatBalance(currentCoff - days);
+      } else if (leaveType != 'UnPaid Leave') {
+        throw Exception('Invalid leave type: $leaveType');
+      }
+
+      transaction.update(balanceRef, updates);
+
+      transaction.update(requestRef, {
+        'status': 'Approved',
+        'deductedCarryForward': deductCarry,
+        'deductedCurrent': deductCurrent,
+        'approvedAt': FieldValue.serverTimestamp(),
+      });
+    });
   }
 
   Future<void> deleteLeaveRequest(String requestId, String status) async {
@@ -124,173 +398,455 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     );
   }
 
-  Widget _buildDrawer(BuildContext context) {
-    return Drawer(
-      backgroundColor: const Color(0xFFF8FAFC),
-      width: MediaQuery.of(context).size.width * 0.80,
+  void openAddHolidayDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => const AddHolidayDialog(),
+    );
+  }
 
+  Widget _buildDrawer(BuildContext context) {
+    const navy = Color(0xFF1D365F);
+    const blue = Color(0xFF24518A);
+    const bg = Color(0xFFF3F6FB);
+
+    return Drawer(
+      width: MediaQuery.of(context).size.width * 0.82,
+      backgroundColor: bg,
+      elevation: 8,
       child: SafeArea(
         child: Column(
           children: [
-            // ======================================================
-            // USER PROFILE HEADER
-            // ======================================================
+            // HEADER
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF102A56), Color(0xFF173867)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: const BoxDecoration(color: navy),
+              child: Column(
                 children: [
-                  // PROFILE AVATAR
-                  const SizedBox(width: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.13),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.verified_user_outlined,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Enquad Leave',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'ADMIN PANEL',
+                              style: TextStyle(
+                                color: Color(0xFFD5DFEF),
+                                fontSize: 8,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF294B85),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'ADMIN',
+                          style: TextStyle(
+                            color: Color(0xFF5B9BFF),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
 
-                  // USER DETAILS
+                  const SizedBox(height: 10),
+
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.5),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.person_outline_rounded,
+                          color: Colors.white,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Administrator',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Manage your team',
+                            style: TextStyle(
+                              color: Color(0xFFD5DFEF),
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 12),
+            // MENU
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                children: [
+                  _drawerSectionTitle('LEAVE MANAGEMENT'),
 
-            // ======================================================
-            // DASHBOARD
-            // ======================================================
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.dashboard_outlined,
-            //   title: 'Dashboard',
-            //   onTap: () {
-            //     Navigator.pop(context);
-            //   },
-            // ),
+                  // LEAVE MANAGEMENT CARD
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        _drawerItem(
+                          context,
+                          icon: Icons.history_rounded,
+                          title: 'C-OFF',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const HRCOffScreen(),
+                              ),
+                            );
+                          },
+                        ),
 
-            // ======================================================
-            // PROFILE
+                        _drawerItem(
+                          context,
+                          icon: Icons.person_add_alt_1_outlined,
+                          title: 'Create Account',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const SignupScreen(),
+                              ),
+                            );
+                          },
+                        ),
 
-            // ======================================================
-            // MY ATTENDANCE
-            // ======================================================
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.history_rounded,
-            //   title: 'Attendance',
-            //   onTap: () {
-            //     Navigator.pop(context);
+                        _drawerItem(
+                          context,
+                          icon: Icons.access_time_rounded,
+                          title: 'Leave History',
+                          // active: true,
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AdminLeaveScreen(),
+                              ),
+                            );
+                          },
+                        ),
 
-            //     Navigator.push(
-            //       context,
-            //       MaterialPageRoute(
-            //         builder: (_) => const EmployeeAttendanceScreen(),
-            //       ),
-            //     );
-            //   },
-            // ),
-            _drawerItem(
-              context,
-              icon: Icons.history_rounded,
-              title: 'C-OFF',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HRCOffScreen()),
-                );
-              },
+                        _drawerItem(
+                          context,
+                          icon: Icons.home_work_outlined,
+                          title: 'Assign WFH',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AssignWFHScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _drawerItem(
+                          context,
+                          icon: Icons.fact_check_outlined,
+                          title: 'WFH Requests',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const WFHRequestsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+
+                        _drawerItem(
+                          context,
+                          icon: Icons.people_outline_rounded,
+                          title: 'All Employee Leave Details',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const AllEmployeeLeaveDetailsScreenExcel(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  _drawerSectionTitle('ADMIN TOOLS'),
+
+                  // ADMIN TOOLS CARD
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: _drawerItem(
+                      context,
+                      icon: Icons.calendar_month_outlined,
+                      title: 'Add Holiday',
+                      onTap: () {
+                        openAddHolidayDialog();
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
 
-            _drawerItem(
-              context,
-              icon: Icons.event_available_outlined,
-              title: 'Create Account',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SignupScreen()),
-                );
-              },
-            ),
-            _drawerItem(
-              context,
-              icon: Icons.history_rounded,
-              title: 'Leave History',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AdminLeaveScreen()),
-                );
-              },
-            ),
-            // ======================================================
-            // NOTIFICATIONS
-            // ======================================================
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.notifications_none_rounded,
-            //   title: 'Notifications',
-            //   onTap: () async {
-            //     Navigator.pop(context);
-
-            //     await Navigator.push(
-            //       context,
-            //       MaterialPageRoute(builder: (_) => const NotificationScreen()),
-            //     );
-
-            //     if (mounted) {
-            //       setState(() {});
-            //     }
-            //   },
-            // ),
-            const Spacer(),
-
-            // ======================================================
-            // DIVIDER
-            // ======================================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Divider(height: 1, color: Color(0xFFE5E7EB)),
-            ),
-
-            const SizedBox(height: 6),
-
-            // ======================================================
             // LOGOUT
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.logout_rounded,
-              title: 'Logout',
-              color: const Color(0xFFDC2626),
-              onTap: () async {
-                Navigator.pop(context);
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: _drawerItem(
+                context,
+                icon: Icons.logout_rounded,
+                title: 'Logout',
+                color: const Color(0xFFEF4444),
+                //  backgroundColor: const Color(0xFFFFEEEE),
+                onTap: () async {
+                  Navigator.pop(context);
 
-                bool? shouldLogout = await showDialog<bool>(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (context) {
-                    return _logoutDialog(context);
-                  },
-                );
+                  bool? shouldLogout = await showDialog<bool>(
+                    context: context,
+                    barrierDismissible: true,
+                    builder: (context) {
+                      return _logoutDialog(context);
+                    },
+                  );
 
-                if (shouldLogout == true) {
-                  await logout();
-                }
-              },
+                  if (shouldLogout == true) {
+                    await logout();
+                  }
+                },
+              ),
             ),
-
-            const SizedBox(height: 12),
           ],
         ),
       ),
     );
   }
+
+  // SECTION TITLE
+  Widget _drawerSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 1, bottom: 7),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: Color(0xFF718096),
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  // // DRAWER ITEM
+  // Widget _drawerItem(
+  //   BuildContext context, {
+  //   required IconData icon,
+  //   required String title,
+  //   required VoidCallback onTap,
+  //   bool active = false,
+  //   Color color = const Color(0xFF17345F),
+  //   Color? backgroundColor,
+  // }) {
+  //   final itemColor = active ? const Color(0xFF24518A) : color;
+
+  //   return Padding(
+  //     padding: const EdgeInsets.symmetric(vertical: 2),
+  //     child: Material(
+  //       color: active
+  //           ? const Color(0xFFE8EFFB)
+  //           : backgroundColor ?? Colors.transparent,
+  //       borderRadius: BorderRadius.circular(11),
+  //       child: InkWell(
+  //         onTap: onTap,
+  //         borderRadius: BorderRadius.circular(11),
+  //         child: SizedBox(
+  //           height: 42,
+  //           child: Row(
+  //             children: [
+  //               if (active)
+  //                 Container(
+  //                   width: 3,
+  //                   height: 26,
+  //                   margin: const EdgeInsets.only(right: 10),
+  //                   decoration: BoxDecoration(
+  //                     color: const Color(0xFF24518A),
+  //                     borderRadius: BorderRadius.circular(5),
+  //                   ),
+  //                 )
+  //               else
+  //                 const SizedBox(width: 13),
+
+  //               Icon(
+  //                 icon,
+  //                 size: 17,
+  //                 color: itemColor,
+  //               ),
+
+  //               const SizedBox(width: 12),
+
+  //               Expanded(
+  //                 child: Text(
+  //                   title,
+  //                   style: TextStyle(
+  //                     fontSize: 12,
+  //                     fontWeight: active
+  //                         ? FontWeight.w600
+  //                         : FontWeight.w500,
+  //                     color: itemColor,
+  //                   ),
+  //                 ),
+  //               ),
+
+  //               const SizedBox(width: 8),
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
+  // ================= DRAWER ITEM =================
+
+  // Widget _drawerItem(
+  //   BuildContext context, {
+  //   required IconData icon,
+  //   required String title,
+  //   required VoidCallback onTap,
+  //   Color color = const Color(0xFF334155),
+  //   Color? backgroundColor,
+  // }) {
+  //   return Padding(
+  //     padding: const EdgeInsets.symmetric(
+  //       horizontal: 2,
+  //       vertical: 3,
+  //     ),
+  //     child: Material(
+  //       color: backgroundColor ?? Colors.transparent,
+  //       borderRadius: BorderRadius.circular(12),
+  //       child: InkWell(
+  //         onTap: onTap,
+  //         borderRadius: BorderRadius.circular(12),
+  //         child: Container(
+  //           constraints: const BoxConstraints(minHeight: 49),
+  //           padding: const EdgeInsets.symmetric(
+  //             horizontal: 13,
+  //             vertical: 11,
+  //           ),
+  //           child: Row(
+  //             children: [
+  //               Icon(
+  //                 icon,
+  //                 size: 21,
+  //                 color: color,
+  //               ),
+
+  //               const SizedBox(width: 14),
+
+  //               Expanded(
+  //                 child: Text(
+  //                   title,
+  //                   style: TextStyle(
+  //                     fontSize: 13,
+  //                     fontWeight: FontWeight.w600,
+  //                     color: color,
+  //                   ),
+  //                 ),
+  //               ),
+
+  //               if (backgroundColor == null)
+  //                 const Icon(
+  //                   Icons.chevron_right_rounded,
+  //                   size: 18,
+  //                   color: Color(0xFFB0BAC8),
+  //                 ),
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _logoutDialog(BuildContext context) {
     return Dialog(
@@ -671,7 +1227,10 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     String currentStatus,
   ) async {
     try {
+      // Prevent approving an already approved request.
       if (currentStatus == "Approved") {
+        if (!mounted) return;
+
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Already Approved")));
@@ -679,124 +1238,46 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       }
 
       // ============================================================
-      // GET CURRENT LEAVE BALANCE
+      // APPROVE REQUEST + DEDUCT BALANCE ATOMICALLY
       // ============================================================
 
-      DocumentSnapshot balanceDoc = await FirebaseFirestore.instance
-          .collection('toatl_leave')
-          .doc(uid)
-          .get();
-
-      if (!balanceDoc.exists) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Leave balance not found")),
-        );
-        return;
-      }
-
-      // IMPORTANT:
-      // Firestore values are strings:
-      // Cl = "1"
-      // Sl = "6.5"
-      //
-      // Therefore use DOUBLE, not INT.
-
-      double cl = double.tryParse(balanceDoc['Cl'].toString()) ?? 0.0;
-      double sl = double.tryParse(balanceDoc['Sl'].toString()) ?? 0.0;
-      double coff = double.tryParse(balanceDoc['coffCl'].toString()) ?? 0.0;
-
-      print("Current CL = $cl");
-      print("Current coff= $coff");
-      print("Current SL = $sl");
-      print("Requested Days = $days");
+      // This function checks that the request is Pending,
+      // deducts the balance only once, and updates status to Approved.
+      await approveLeaveBalance(
+        requestId: requestId,
+        uid: uid,
+        leaveType: leaveType,
+        days: days,
+      );
 
       // ============================================================
-      // DEDUCT LEAVE
+      // GET EMPLOYEE DETAILS
       // ============================================================
 
-      if (leaveType == "Casual Leave") {
-        if (days > cl) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Only ${formatLeave(cl)} CL available")),
-          );
-          return;
-        }
-
-        double newCl = cl - days;
-
-        await FirebaseFirestore.instance
-            .collection('toatl_leave')
-            .doc(uid)
-            .update({"Cl": formatLeave(newCl)});
-      }
-
-      if (leaveType == "Sick Leave") {
-        if (days > sl) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Only ${formatLeave(sl)} SL available")),
-          );
-          return;
-        }
-
-        double newSl = sl - days;
-
-        await FirebaseFirestore.instance
-            .collection('toatl_leave')
-            .doc(uid)
-            .update({"Sl": formatLeave(newSl)});
-      }
-      // ============================================================
-      // DEDUCT COFF
-      // ============================================================
-
-      if (leaveType == "C-OFF" || leaveType == "COFF") {
-        if (days > coff) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Only ${formatLeave(coff)} COFF available")),
-          );
-          return;
-        }
-
-        double newCoff = coff - days;
-
-        await FirebaseFirestore.instance
-            .collection('toatl_leave')
-            .doc(uid)
-            .update({"coffCl": formatLeave(newCoff)});
-      }
-
-      // ============================================================
-      // UPDATE REQUEST STATUS
-      // ============================================================
-
-      await FirebaseFirestore.instance
-          .collection('leave_requests')
-          .doc(requestId)
-          .update({"status": "Approved"});
-
-      // ============================================================
-      // GET USER
-      // ============================================================
-
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
+      final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .get();
 
-      String token = userDoc['fcmToken'];
-
       // ============================================================
-      // PUSH NOTIFICATION
+      // SEND PUSH NOTIFICATION
       // ============================================================
 
-      await NotificationService.sendPush(
-        token: token,
-        title: "Leave Approved",
-        body: "Your leave request approved.",
-      );
+      if (userDoc.exists) {
+        final userData = userDoc.data() as Map<String, dynamic>;
+        final token = (userData['fcmToken'] ?? '').toString();
+
+        if (token.isNotEmpty) {
+          await NotificationService.sendPush(
+            token: token,
+            title: "Leave Approved",
+            body: "Your leave request approved.",
+          );
+        }
+      }
 
       // ============================================================
-      // FIRESTORE NOTIFICATION
+      // ADD FIRESTORE IN-APP NOTIFICATION
       // ============================================================
 
       await FirebaseFirestore.instance.collection('notifications').add({
@@ -809,211 +1290,10 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       });
 
       // ============================================================
-      // GET LEAVE DATA
-      // ============================================================
-
-      DocumentSnapshot leaveDoc = await FirebaseFirestore.instance
-          .collection('leave_requests')
-          .doc(requestId)
-          .get();
-
-      final leaveData = leaveDoc.data() as Map<String, dynamic>;
-
-      // ============================================================
-      // EMAIL
-      // ============================================================
-
-      await emailjs.send(
-        'service_90wr32y',
-        'template_b04xilb',
-        {
-          'employee_name': leaveData['employeeName'],
-
-          //   'employee_email': "siddheshwar.shingare@en3.ca",
-          'employee_email': leaveData['employeeEmail'],
-          'leave_type': leaveData['leaveType'],
-
-          'from_date': (leaveData['fromDate'] as Timestamp)
-              .toDate()
-              .toString()
-              .split(' ')[0],
-
-          'to_date': (leaveData['toDate'] as Timestamp)
-              .toDate()
-              .toString()
-              .split(' ')[0],
-
-          'days': leaveData['days'].toString(),
-
-          //  'status': "Approved",
-          'approved': true,
-          'rejected': false,
-        },
-
-        //  publicKey: '8erlfJzc6WZtfnz0o',
-        //  privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
-        emailjs.Options(
-          publicKey: '8erlfJzc6WZtfnz0o',
-          privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
-        ),
-      );
-
-      // ============================================================
-      // SUCCESS
-      // ============================================================
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Leave Approved")));
-    } catch (e) {
-      print("APPROVE ERROR: $e");
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
-  Future<void> rejectLeave(
-    String requestId,
-    String uid,
-    String leaveType,
-    double days,
-    String currentStatus,
-  ) async {
-    try {
-      // ============================================================
-      // ALREADY REJECTED
-      // ============================================================
-      print('tttttttttttttttttttttttttttttttttttttttttt$leaveType');
-      if (currentStatus == "Rejected") {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Already Rejected")));
-
-        return;
-      }
-
-      // ============================================================
-      // IF PREVIOUSLY APPROVED
-      // RESTORE THE LEAVE BALANCE
-      // ============================================================
-
-      if (currentStatus == "Approved") {
-        DocumentSnapshot balanceDoc = await FirebaseFirestore.instance
-            .collection('toatl_leave')
-            .doc(uid)
-            .get();
-
-        if (!balanceDoc.exists) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Leave balance not found")),
-          );
-
-          return;
-        }
-
-        // IMPORTANT:
-        // Use DOUBLE because values can be 0.5, 6.5 etc.
-
-        double cl = double.tryParse(balanceDoc['Cl'].toString()) ?? 0.0;
-
-        double sl = double.tryParse(balanceDoc['Sl'].toString()) ?? 0.0;
-        double coff = double.tryParse(balanceDoc['coffCl'].toString()) ?? 0.0;
-
-        // ==========================================================
-        // RESTORE CASUAL LEAVE
-        // ==========================================================
-
-        if (leaveType == "Casual Leave") {
-          double newCl = cl + days;
-
-          await FirebaseFirestore.instance
-              .collection('toatl_leave')
-              .doc(uid)
-              .update({"Cl": newCl.toString()});
-        }
-
-        // ==========================================================
-        // RESTORE SICK LEAVE
-        // ==========================================================
-
-        if (leaveType == "Sick Leave") {
-          double newSl = sl + days;
-
-          await FirebaseFirestore.instance
-              .collection('toatl_leave')
-              .doc(uid)
-              .update({"Sl": newSl.toString()});
-        }
-
-        if (leaveType == "C-OFF" || leaveType == "COFF") {
-          double newCoff = coff + days;
-
-          await FirebaseFirestore.instance
-              .collection('toatl_leave')
-              .doc(uid)
-              .update({"coffCl": formatLeave(newCoff)});
-        }
-      }
-      // ==========================================================
-      // RESTORE COFF
-      // ==========================================================
-
-      // ============================================================
-      // UPDATE LEAVE REQUEST
-      // ============================================================
-
-      await FirebaseFirestore.instance
-          .collection('leave_requests')
-          .doc(requestId)
-          .update({"status": "Rejected"});
-
-      // ============================================================
-      // GET EMPLOYEE
-      // ============================================================
-
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
-
-      // ============================================================
-      // SEND PUSH NOTIFICATION
-      // ============================================================
-
-      if (userDoc.exists &&
-          userDoc.data() != null &&
-          (userDoc.data() as Map<String, dynamic>).containsKey('fcmToken')) {
-        String token = (userDoc['fcmToken'] ?? '').toString();
-
-        if (token.isNotEmpty) {
-          await NotificationService.sendPush(
-            token: token,
-            title: "Leave Rejected",
-            body: "Your leave request was rejected.",
-          );
-        }
-      }
-
-      // ============================================================
-      // ADD IN-APP NOTIFICATION
-      // ============================================================
-
-      await FirebaseFirestore.instance.collection('notifications').add({
-        "uid": uid,
-        "role": "employee",
-        "title": "Leave Rejected",
-        "body": "Your leave request was rejected.",
-        "isRead": false,
-        "createdAt": Timestamp.now(),
-      });
-
-      // ============================================================
       // GET UPDATED LEAVE REQUEST
       // ============================================================
 
-      DocumentSnapshot leaveDoc = await FirebaseFirestore.instance
+      final leaveDoc = await FirebaseFirestore.instance
           .collection('leave_requests')
           .doc(requestId)
           .get();
@@ -1025,7 +1305,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       final leaveData = leaveDoc.data() as Map<String, dynamic>;
 
       // ============================================================
-      // SEND EMAIL
+      // SEND APPROVAL EMAIL
       // ============================================================
 
       await emailjs.send(
@@ -1033,29 +1313,20 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
         'template_b04xilb',
         {
           'employee_name': leaveData['employeeName'],
-
           'employee_email': leaveData['employeeEmail'],
-          // 'employee_email': "siddheshwar.shingare@en3.ca",
           'leave_type': leaveData['leaveType'],
-
           'from_date': (leaveData['fromDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
-
           'to_date': (leaveData['toDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
-
           'days': leaveData['days'].toString(),
-          'approved': false,
-          'rejected': true,
-          // 'status': 'Rejected',
-
-          // IMPORTANT
+          'approved': true,
+          'rejected': false,
         },
-
         emailjs.Options(
           publicKey: '8erlfJzc6WZtfnz0o',
           privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
@@ -1074,19 +1345,171 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       // SUCCESS MESSAGE
       // ============================================================
 
-      if (mounted) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Leave Approved")));
+    } catch (e) {
+      debugPrint("APPROVE LEAVE ERROR: $e");
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Failed to approve leave: $e")));
+    }
+  }
+
+  Future<void> rejectLeave(
+    String requestId,
+    String uid,
+    String leaveType,
+    double days,
+    String currentStatus,
+  ) async {
+    try {
+      debugPrint('Rejecting leave type: $leaveType');
+
+      // ============================================================
+      // CHECK CURRENT STATUS
+      // ============================================================
+
+      if (currentStatus == "Rejected") {
+        if (!mounted) return;
+
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text("Leave Rejected")));
+        ).showSnackBar(const SnackBar(content: Text("Already Rejected")));
+        return;
       }
+
+      if (currentStatus == "Approved") {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Approved leave cannot be rejected")),
+        );
+        return;
+      }
+
+      // ============================================================
+      // REJECT REQUEST
+      // ============================================================
+
+      // This transaction allows only Pending requests to be rejected.
+      // It updates the request status only.
+      // It NEVER changes employee leave balances.
+      await rejectLeaveRequest(requestId);
+
+      // ============================================================
+      // GET EMPLOYEE DETAILS
+      // ============================================================
+
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+
+      // ============================================================
+      // SEND PUSH NOTIFICATION
+      // ============================================================
+
+      if (userDoc.exists) {
+        final userData = userDoc.data() as Map<String, dynamic>;
+        final token = (userData['fcmToken'] ?? '').toString();
+
+        if (token.isNotEmpty) {
+          await NotificationService.sendPush(
+            token: token,
+            title: "Leave Rejected",
+            body: "Your leave request was rejected.",
+          );
+        }
+      }
+
+      // ============================================================
+      // ADD FIRESTORE IN-APP NOTIFICATION
+      // ============================================================
+
+      await FirebaseFirestore.instance.collection('notifications').add({
+        "uid": uid,
+        "role": "employee",
+        "title": "Leave Rejected",
+        "body": "Your leave request was rejected.",
+        "isRead": false,
+        "createdAt": Timestamp.now(),
+      });
+
+      // ============================================================
+      // GET UPDATED LEAVE REQUEST
+      // ============================================================
+
+      final leaveDoc = await FirebaseFirestore.instance
+          .collection('leave_requests')
+          .doc(requestId)
+          .get();
+
+      if (!leaveDoc.exists) {
+        throw Exception("Leave request not found");
+      }
+
+      final leaveData = leaveDoc.data() as Map<String, dynamic>;
+
+      // ============================================================
+      // SEND REJECTION EMAIL
+      // ============================================================
+
+      await emailjs.send(
+        'service_90wr32y',
+        'template_b04xilb',
+        {
+          'employee_name': leaveData['employeeName'],
+          'employee_email': leaveData['employeeEmail'],
+          'leave_type': leaveData['leaveType'],
+          'from_date': (leaveData['fromDate'] as Timestamp)
+              .toDate()
+              .toString()
+              .split(' ')[0],
+          'to_date': (leaveData['toDate'] as Timestamp)
+              .toDate()
+              .toString()
+              .split(' ')[0],
+          'days': leaveData['days'].toString(),
+          'approved': false,
+          'rejected': true,
+        },
+        emailjs.Options(
+          publicKey: '8erlfJzc6WZtfnz0o',
+          privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
+        ),
+      );
+
+      // ============================================================
+      // REFRESH LEAVE SUMMARY
+      // ============================================================
+
+      if (selectedUid != null) {
+        await getLeaveData(selectedUid!);
+      }
+
+      // ============================================================
+      // SUCCESS MESSAGE
+      // ============================================================
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Leave Rejected")));
     } catch (e) {
       debugPrint("REJECT LEAVE ERROR: $e");
 
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text("Failed to reject leave: $e")));
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Failed to reject leave: $e")));
     }
   } // Future<void> rejectLeave(String requestId, String status) async {
   //   if (status == "Rejected") {
@@ -2116,10 +2539,26 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
                   if (selectedEmployee != null && mounted) {
                     setState(() {
-                      selectedUid = selectedEmployee;
+                      if (selectedEmployee.isEmpty) {
+                        // Deselect employee and show default all-employee data
+                        selectedUid = null;
+
+                        // Reset previous employee's leave summary
+                        totalLeave = 13;
+                        coffLeave = 0;
+                        usedLeave = 0;
+                        clLeave = 3;
+                        slLeave = 10;
+                        remainingLeave = 0;
+                      } else {
+                        // Select employee
+                        selectedUid = selectedEmployee;
+                      }
                     });
 
-                    getLeaveData(selectedEmployee);
+                    if (selectedEmployee.isNotEmpty) {
+                      getLeaveData(selectedEmployee);
+                    }
                   }
                 },
 
@@ -2227,19 +2666,19 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                     // ----------------------------------------------------
                     Row(
                       children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6D28D9),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Icon(
-                            Icons.event_available_rounded,
-                            color: Colors.white,
-                            size: 27,
-                          ),
-                        ),
+                        // Container(
+                        //   width: 52,
+                        //   height: 52,
+                        //   decoration: BoxDecoration(
+                        //     color: const Color(0xFF6D28D9),
+                        //     borderRadius: BorderRadius.circular(16),
+                        //   ),
+                        //   child: const Icon(
+                        //     Icons.event_available_rounded,
+                        //     color: Colors.white,
+                        //     size: 27,
+                        //   ),
+                        // ),
 
                         const SizedBox(width: 14),
 
@@ -2540,12 +2979,14 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                       ? FirebaseFirestore.instance
                             .collection('leave_requests')
                             .where('status', isEqualTo: 'Pending')
+                            .where('leaveType', isNotEqualTo: 'WFH')
                             .orderBy('createdAt', descending: true)
                             .snapshots()
                       : FirebaseFirestore.instance
                             .collection('leave_requests')
                             .where('uid', isEqualTo: selectedUid)
                             .where('status', isEqualTo: 'Pending')
+                            .where('leaveType', isNotEqualTo: 'WFH')
                             .orderBy('createdAt', descending: true)
                             .snapshots(),
 
@@ -2615,7 +3056,16 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
                       itemBuilder: (context, index) {
                         final data = docs[index];
+                        final employeeEmail = (data['employeeEmail'] ?? '')
+                            .toString();
 
+                        final toAdminEmails = List<String>.from(
+                          data['toAdminEmails'] ?? [],
+                        );
+
+                        final ccEmails = List<String>.from(
+                          data['ccEmails'] ?? [],
+                        );
                         final DateTime fromDate =
                             (data['fromDate'] as Timestamp).toDate();
 
@@ -2823,64 +3273,112 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                                       ),
 
                                       const SizedBox(height: 12),
+                                      const SizedBox(height: 12),
 
-                                      // LEAVE DATE
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Icon(
-                                            Icons.calendar_month_rounded,
-                                            size: 17,
-                                            color: Color(0xFF6D28D9),
+                                      // ==========================================
+                                      // EMAIL RECIPIENTS
+                                      // ==========================================
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
+                                          border: Border.all(
+                                            color: const Color(0xFFEAE7F2),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            // const Text(
+                                            //   'Email Recipients',
+                                            //   style: TextStyle(
+                                            //     fontSize: 12,
+                                            //     fontWeight: FontWeight.w700,
+                                            //     color: Color(0xFF374151),
+                                            //   ),
+                                            // ),
+                                            // const SizedBox(height: 10),
 
-                                          const SizedBox(width: 8),
-
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const Text(
-                                                  "Leave Date",
-                                                  style: TextStyle(
-                                                    color: Color(0xFF8A8FA3),
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-
-                                                const SizedBox(height: 3),
-
-                                                Text(
-                                                  formatLeaveDate(
-                                                    data['fromDate'],
-                                                    data['toDate'],
-                                                  ),
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF374151),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-
-                                                const SizedBox(height: 2),
-
-                                                Text(
-                                                  "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF6D28D9),
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
+                                            // _buildEmailRow(
+                                            //   'Employee',
+                                            //   employeeEmail,
+                                            // ),
+                                            _buildEmailRow(
+                                              'To',
+                                              toAdminEmails.join(', '),
                                             ),
-                                          ),
-                                        ],
+                                            _buildEmailRow(
+                                              'CC',
+                                              ccEmails.join(', '),
+                                            ),
+                                          ],
+                                        ),
                                       ),
 
+                                      const SizedBox(height: 12),
+
+                                      // LEAVE DATE
+
+                                      // Row(
+                                      //   crossAxisAlignment:
+                                      //       CrossAxisAlignment.start,
+                                      //   children: [
+                                      //     const Icon(
+                                      //       Icons.calendar_month_rounded,
+                                      //       size: 17,
+                                      //       color: Color(0xFF6D28D9),
+                                      //     ),
+
+                                      //     const SizedBox(width: 8),
+
+                                      //     Expanded(
+                                      //       child: Column(
+                                      //         crossAxisAlignment:
+                                      //             CrossAxisAlignment.start,
+                                      //         children: [
+                                      //           const Text(
+                                      //             "Leave Date",
+                                      //             style: TextStyle(
+                                      //               color: Color(0xFF8A8FA3),
+                                      //               fontSize: 10,
+                                      //               fontWeight: FontWeight.w600,
+                                      //             ),
+                                      //           ),
+
+                                      //           const SizedBox(height: 3),
+
+                                      //           Text(
+                                      //             formatLeaveDate(
+                                      //               data['fromDate'],
+                                      //               data['toDate'],
+                                      //             ),
+                                      //             style: const TextStyle(
+                                      //               color: Color(0xFF374151),
+                                      //               fontSize: 12,
+                                      //               fontWeight: FontWeight.w700,
+                                      //             ),
+                                      //           ),
+
+                                      //           const SizedBox(height: 2),
+
+                                      //           Text(
+                                      //             "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
+                                      //             style: const TextStyle(
+                                      //               color: Color(0xFF6D28D9),
+                                      //               fontSize: 11,
+                                      //               fontWeight: FontWeight.w600,
+                                      //             ),
+                                      //           ),
+                                      //         ],
+                                      //       ),
+                                      //     ),
+                                      //   ],
+                                      // ),
                                       const SizedBox(height: 12),
 
                                       // REASON
@@ -3277,7 +3775,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
             // ==========================================================
             // SELECTED EMPLOYEE LEAVE HISTORY
-            // ==========================================================
             _buildEmployeeLeaveHistory(),
           ],
         ),

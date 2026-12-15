@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:leave_application/machine_api/screen/admin/add_holiday_dialog.dart';
 import 'package:leave_application/machine_api/screen/admin/all_employee_leave_details_screen.dart';
 import 'package:leave_application/screens/admin_attedance_screen.dart';
+import 'package:leave_application/screens/holiday_service.dart';
 
 import 'package:leave_application/screens/hr_coff_screen.dart';
 import 'package:leave_application/screens/leave_history_screen.dart';
@@ -37,7 +39,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
   double clLeave = 3;
   double slLeave = 10;
   double remainingLeave = 0;
-  @override
+  final HolidayService _holidayService = HolidayService();
   void initState() {
     super.initState();
     getUsers();
@@ -238,6 +240,11 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
             //     }
             //   },
             // ),
+            ElevatedButton.icon(
+              onPressed: openAddHolidayDialog,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Holiday'),
+            ),
             const Spacer(),
 
             // ======================================================
@@ -279,6 +286,13 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void openAddHolidayDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => const AddHolidayDialog(),
     );
   }
 
@@ -2995,7 +3009,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
                                     // ==========================================
                                     // OLD LEAVE MESSAGE
                                     // ==========================================
-                                    if (isOldLeave) ...[
+                                    if (!isOldLeave || isOldLeave) ...[
                                       const SizedBox(height: 9),
 
                                       Row(

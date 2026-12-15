@@ -1054,7 +1054,16 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     if (loading) {
       return;
     }
-
+    // VALIDATE LEAVE TYPE
+    if (selectedLeaveType == null || selectedLeaveType!.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please select Leave Type"),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     // ==========================================================
     // FORM VALIDATION
     // ==========================================================
@@ -1776,10 +1785,9 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   },
 
                   validator: (value) {
-                    if (value == null) {
-                      return "Select Leave Type";
+                    if (value == null || value.trim().isEmpty) {
+                      return "Please select Leave Type";
                     }
-
                     return null;
                   },
                 ),
