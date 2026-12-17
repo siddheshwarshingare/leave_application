@@ -3,6 +3,7 @@ import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:leave_application/screens/leave_screen.dart';
+import 'package:leave_application/services/notification_service.dart';
 
 import '../machine_api/screen/admin/to_admin_seletion_screen.dart';
 
@@ -1241,20 +1242,63 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
       final formattedDates = dates.map(formatDate).join(", ");
 
-      await firestore.collection("notifications").add({
+      // await firestore.collection("notifications").add({
+      //   "role": "admin",
+
+      //   "uid": null,
+
+      //   "title": "New C-Off Request",
+
+      //   "body": "$employeeName applied for C-Off for $formattedDates",
+
+      //   "isRead": false,
+
+      //   "createdAt": FieldValue.serverTimestamp(),
+      // });
+
+      // ========================================================
+      // SELECTED RECIPIENT UIDS (TO + CC)
+      // ========================================================
+
+      // ========================================================
+      // SELECTED RECIPIENT UIDS (TO + CC)
+      // ========================================================
+
+      final selectedRecipientUids = <String>{
+        ...admins
+            .where((admin) => selectedToEmails.contains(admin['email']))
+            .map((admin) => admin['uid']!),
+
+        ...employees
+            .where((employee) => selectedCcEmails.contains(employee['email']))
+            .map((employee) => employee['uid']!),
+      }.toList();
+
+      // ========================================================
+      // ADMIN + SELECTED RECIPIENT NOTIFICATION
+      // ========================================================
+
+      final notificationRef = await firestore.collection("notifications").add({
+        "createdByUid": uid,
         "role": "admin",
-
         "uid": null,
-
+        "recipientUids": selectedRecipientUids,
         "title": "New C-Off Request",
-
         "body": "$employeeName applied for C-Off for $formattedDates",
-
         "isRead": false,
-
         "createdAt": FieldValue.serverTimestamp(),
       });
 
+      // ========================================================
+      // SEND PUSH THROUGH CLOUDFLARE
+      // ========================================================
+
+      final pushSent = await NotificationService.sendPushForNotification(
+        notificationRef.id,
+      );
+
+      debugPrint("C-OFF PUSH SENT = $pushSent");
+      debugPrint("C-OFF PUSH RECIPIENTS = $selectedRecipientUids");
       // ========================================================
       // EMAIL
       // ========================================================

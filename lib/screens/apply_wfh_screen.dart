@@ -1854,6 +1854,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
+import 'package:leave_application/services/notification_service.dart';
 import '../machine_api/screen/admin/to_admin_seletion_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:leave_application/screens/leave_screen.dart';
@@ -2835,23 +2836,34 @@ class _ApplyWFHScreenState extends State<ApplyWFHScreen> {
       // ==========================================================
       // ADMIN NOTIFICATION
       // ==========================================================
+      final selectedAdminUids = admins
+          .where(
+            (admin) =>
+                selectedToEmails.contains(admin['email']) ||
+                selectedCcEmails.contains(admin['email']),
+          )
+          .map((admin) => admin['uid']!)
+          .toSet()
+          .toList();
 
-      await FirebaseFirestore.instance.collection('notifications').add({
-        "role": "admin",
+      final notificationRef = await FirebaseFirestore.instance
+          .collection('notifications')
+          .add({
+            "createdByUid": currentUser.uid,
+            "recipientUids": selectedAdminUids,
+            "role": "admin",
+            "uid": null,
+            "title": "WFH Auto-Approved",
+            "body": "$employeeName applied for WFH.",
+            "isRead": false,
+            "createdAt": FieldValue.serverTimestamp(),
+          });
+      final pushSent = await NotificationService.sendPushForNotification(
+        notificationRef.id,
+      );
 
-        "uid": null,
-
-        "title": "WFH Auto-Approved",
-
-        "body":
-            "$employeeName applied for WFH. "
-            "Automatically approved (${_formatLeaveDays(requestedDays)} day(s)).",
-
-        "isRead": false,
-
-        "createdAt": FieldValue.serverTimestamp(),
-      });
-
+      debugPrint("WFH ADMIN PUSH SENT = $pushSent");
+      debugPrint("WFH SELECTED ADMIN UIDS = $selectedAdminUids");
       // ==========================================================
       // SUCCESS
       // ==========================================================
