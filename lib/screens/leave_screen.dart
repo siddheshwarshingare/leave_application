@@ -3,6 +3,7 @@ import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:leave_application/services/notification_service.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../machine_api/screen/admin/to_admin_seletion_screen.dart';
@@ -1473,20 +1474,36 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       }
 
       // ========================================================
-      // ADMIN NOTIFICATION
+      // ADMIN NOTIFICATION + CLOUDFLARE PUSH
       // ========================================================
 
-      await FirebaseFirestore.instance.collection('notifications').add({
-        "role": "admin",
-        "uid": null,
-        "title": "New Leave Request",
-        "body":
-            "${userData['name']} applied for "
-            "$selectedLeaveType "
-            "(${_formatLeaveDays(requestedDays)} day(s))",
-        "isRead": false,
-        "createdAt": Timestamp.now(),
-      });
+      final notificationRef = await FirebaseFirestore.instance
+          .collection('notifications')
+          .add({
+            "createdByUid": currentUser.uid,
+            "role": "admin",
+            "uid": null,
+            "title": "New Leave Request",
+            "body":
+                "${userData['name']} applied for "
+                "$selectedLeaveType "
+                "(${_formatLeaveDays(requestedDays)} day(s))",
+            "isRead": false,
+            "createdAt": Timestamp.now(),
+          });
+      debugPrint('CURRENT USER UID: ${FirebaseAuth.instance.currentUser?.uid}');
+
+      debugPrint(
+        'CURRENT USER EMAIL: ${FirebaseAuth.instance.currentUser?.email}',
+      );
+
+      debugPrint('CURRENT USER ROLE: ${userData['role']}');
+      // Send push notification through Cloudflare Worker.
+      final pushSent = await NotificationService.sendPushForNotification(
+        notificationRef.id,
+      );
+
+      debugPrint("ADMIN PUSH SENT = $pushSent");
 
       // ========================================================
       // SUCCESS

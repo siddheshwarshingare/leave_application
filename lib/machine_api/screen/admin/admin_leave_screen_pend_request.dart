@@ -1335,14 +1335,28 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       // FIRESTORE NOTIFICATION
       // ============================================================
 
-      await FirebaseFirestore.instance.collection('notifications').add({
-        "uid": uid,
-        "role": "employee",
-        "title": "Leave Approved",
-        "body": "Your leave request approved",
-        "isRead": false,
-        "createdAt": Timestamp.now(),
-      });
+      // ============================================================
+      // ADD IN-APP NOTIFICATION + CLOUDFLARE PUSH
+      // ============================================================
+
+      final notificationRef = await FirebaseFirestore.instance
+          .collection('notifications')
+          .add({
+            "createdByUid": FirebaseAuth.instance.currentUser!.uid,
+            "uid": uid,
+            "role": "employee",
+            "title": "Leave Approved",
+            "body": "Your leave request approved",
+            "isRead": false,
+            "createdAt": Timestamp.now(),
+          });
+
+      // Send push notification to the employee.
+      final pushSent = await NotificationService.sendPushForNotification(
+        notificationRef.id,
+      );
+
+      debugPrint("APPROVAL PUSH SENT = $pushSent");
 
       // ============================================================
       // GET LEAVE DATA
@@ -1506,17 +1520,27 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
           .update({"status": "Rejected"});
 
       // ============================================================
-      // ADD IN-APP NOTIFICATION
+      // ADD IN-APP NOTIFICATION + CLOUDFLARE PUSH
       // ============================================================
 
-      await FirebaseFirestore.instance.collection('notifications').add({
-        "uid": uid,
-        "role": "employee",
-        "title": "Leave Rejected",
-        "body": "Your leave request was rejected.",
-        "isRead": false,
-        "createdAt": Timestamp.now(),
-      });
+      final notificationRef = await FirebaseFirestore.instance
+          .collection('notifications')
+          .add({
+            "createdByUid": FirebaseAuth.instance.currentUser!.uid,
+            "uid": uid,
+            "role": "employee",
+            "title": "Leave Rejected",
+            "body": "Your leave request was rejected.",
+            "isRead": false,
+            "createdAt": Timestamp.now(),
+          });
+
+      // Send push notification to the employee.
+      final pushSent = await NotificationService.sendPushForNotification(
+        notificationRef.id,
+      );
+
+      debugPrint("REJECTION PUSH SENT = $pushSent");
 
       // ============================================================
       // GET UPDATED LEAVE REQUEST

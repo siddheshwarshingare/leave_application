@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,20 +8,19 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
 
 import '../firebase_options.dart';
 
 // --------------------------------------------------
 // FCM BACKGROUND HANDLER
 // --------------------------------------------------
-
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  debugPrint('BACKGROUND FCM MESSAGE: ${message.messageId}');
+  debugPrint('BACKGROUND MESSAGE: ${message.messageId}');
 }
-
 // --------------------------------------------------
 // NOTIFICATION SERVICE
 // --------------------------------------------------
@@ -88,7 +88,7 @@ class NotificationService {
 
     await androidPlugin?.createNotificationChannel(_channel);
 
-    await androidPlugin?.requestNotificationsPermission();
+    //  await androidPlugin?.requestNotificationsPermission();
 
     _foregroundSubscription ??= FirebaseMessaging.onMessage.listen(
       _handleForegroundMessage,
@@ -112,6 +112,55 @@ class NotificationService {
   // REGISTER FCM TOKEN
   // Call for both admin and employee.
   // --------------------------------------------------
+
+  // --------------------------------------------------
+  // SEND PUSH THROUGH CLOUDFLARE WORKER
+  // --------------------------------------------------
+
+  static Future<bool> sendPushForNotification(String notificationId) async {
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        debugPrint('PUSH ERROR: User not authenticated');
+        return false;
+      }
+
+      final String? idToken = await user.getIdToken();
+
+      if (idToken == null || idToken.isEmpty) {
+        debugPrint('PUSH ERROR: Firebase ID token unavailable');
+        return false;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse(
+              'https://leave-notification-worker.enquad2026.workers.dev',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode({'notificationId': notificationId}),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      debugPrint('CLOUDFLARE PUSH STATUS: ${response.statusCode}');
+      debugPrint('CLOUDFLARE PUSH RESPONSE: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+
+        return result['success'] == true;
+      }
+
+      return false;
+    } catch (error) {
+      debugPrint('CLOUDFLARE PUSH ERROR: $error');
+      return false;
+    }
+  }
 
   static Future<void> startForUser(String uid) async {
     await init();
@@ -235,6 +284,12 @@ class NotificationService {
   static Future<void> startListeningForAdmin() async {
     await init();
 
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user != null) {
+      await startForUser(user.uid);
+    }
+
     const String key = 'admin';
 
     if (_listeningKey == key && _notificationSubscription != null) {
@@ -284,11 +339,12 @@ class NotificationService {
 
           debugPrint('NEW NOTIFICATION: ${doc.id}');
           debugPrint('NOTIFICATION DATA: $data');
-
           if (data['isRead'] == true) continue;
 
-          if (!_shownDocumentIds.add(doc.id)) continue;
+          // New notifications are delivered through Cloudflare FCM.
+          if (data['createdByUid'] != null) continue;
 
+          if (!_shownDocumentIds.add(doc.id)) continue;
           final String? title = data['title']?.toString().trim();
           final String? body = data['body']?.toString().trim();
 
@@ -330,7 +386,10 @@ class NotificationService {
   // --------------------------------------------------
 
   static Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    debugPrint('FOREGROUND FCM MESSAGE: ${message.messageId}');
+    debugPrint('========== FOREGROUND FCM RECEIVED ==========');
+    debugPrint('MESSAGE ID: ${message.messageId}');
+    debugPrint('NOTIFICATION: ${message.notification}');
+    debugPrint('DATA: ${message.data}');
 
     final String title =
         message.notification?.title ??
@@ -342,16 +401,23 @@ class NotificationService {
         message.data['body']?.toString() ??
         'You have a new notification.';
 
-    await showLocalNotification(
-      title: title,
-      body: body,
-      notificationId: _createStableNotificationId(
-        message.messageId ??
-            message.data['notificationId']?.toString() ??
-            DateTime.now().microsecondsSinceEpoch.toString(),
-      ),
-      payload: message.data['notificationId']?.toString(),
-    );
+    try {
+      await showLocalNotification(
+        title: title,
+        body: body,
+        notificationId: _createStableNotificationId(
+          message.data['notificationId']?.toString() ??
+              message.messageId ??
+              DateTime.now().microsecondsSinceEpoch.toString(),
+        ),
+        payload: message.data['notificationId']?.toString(),
+      );
+
+      debugPrint('FOREGROUND LOCAL NOTIFICATION SUCCESS');
+    } catch (e, stackTrace) {
+      debugPrint('FOREGROUND LOCAL NOTIFICATION ERROR: $e');
+      debugPrint('$stackTrace');
+    }
   }
 
   // --------------------------------------------------
