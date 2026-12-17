@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:leave_application/machine_api/screen/admin/admin_leave_screen_pend_request.dart';
 import 'package:leave_application/screens/dashboard_screen.dart';
 import 'package:leave_application/screens/signup_screen.dart';
+import 'package:leave_application/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../machine_api/screen/admin/admin_leave_screen.dart';
@@ -172,19 +173,46 @@ class _LoginScreenState extends State<LoginScreen> {
       // GET USER PROFILE
       // ----------------------------------------------------------
 
-      final DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
+      // ----------------------------------------------------------
+      // GET USER PROFILE
+      // ----------------------------------------------------------
+
+      final DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
 
       if (!userDoc.exists) {
         throw Exception('User profile not found.');
       }
 
-      final Map<String, dynamic>? data =
-          userDoc.data() as Map<String, dynamic>?;
+      final Map<String, dynamic> userData =
+          userDoc.data() ?? <String, dynamic>{};
 
-      final String role = data?['role']?.toString().toLowerCase().trim() ?? '';
+      final String role = (userData['role'] ?? '')
+          .toString()
+          .toLowerCase()
+          .trim();
+
+      if (!mounted) return;
+
+      // ----------------------------------------------------------
+      // START NOTIFICATION SERVICES
+      // ----------------------------------------------------------
+
+      // Register FCM token for this authenticated user.
+      await NotificationService.startForUser(uid);
+
+      // Start the correct Firestore listener.
+      if (role == 'admin') {
+        await NotificationService.startListeningForAdmin();
+
+        debugPrint('ADMIN FIRESTORE NOTIFICATION LISTENER STARTED');
+      } else if (role == 'employee') {
+        await NotificationService.startListeningForUser(uid);
+
+        debugPrint('EMPLOYEE FIRESTORE NOTIFICATION LISTENER STARTED: $uid');
+      } else {
+        throw Exception('Invalid user role: $role');
+      }
 
       if (!mounted) return;
 

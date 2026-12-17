@@ -755,27 +755,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
           .update({"status": "Approved"});
 
       // ============================================================
-      // GET USER
-      // ============================================================
-
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
-
-      String token = userDoc['fcmToken'];
-
-      // ============================================================
-      // PUSH NOTIFICATION
-      // ============================================================
-
-      await NotificationService.sendPush(
-        token: token,
-        title: "Leave Approved",
-        body: "Your leave request approved.",
-      );
-
-      // ============================================================
       // FIRESTORE NOTIFICATION
       // ============================================================
 
@@ -950,33 +929,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
           .update({"status": "Rejected"});
 
       // ============================================================
-      // GET EMPLOYEE
-      // ============================================================
-
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
-
-      // ============================================================
-      // SEND PUSH NOTIFICATION
-      // ============================================================
-
-      if (userDoc.exists &&
-          userDoc.data() != null &&
-          (userDoc.data() as Map<String, dynamic>).containsKey('fcmToken')) {
-        String token = (userDoc['fcmToken'] ?? '').toString();
-
-        if (token.isNotEmpty) {
-          await NotificationService.sendPush(
-            token: token,
-            title: "Leave Rejected",
-            body: "Your leave request was rejected.",
-          );
-        }
-      }
-
-      // ============================================================
       // ADD IN-APP NOTIFICATION
       // ============================================================
 
@@ -1069,6 +1021,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
       }
     }
   } // Future<void> rejectLeave(String requestId, String status) async {
+  // Future<void> rejectLeave(String requestId, String status) async {
   //   if (status == "Rejected") {
   //     return;
   //   }

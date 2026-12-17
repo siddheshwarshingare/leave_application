@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:leave_application/machine_api/screen/admin/add_holiday_dialog.dart';
 import 'package:leave_application/machine_api/screen/admin/admin_leave_screen.dart';
 import 'package:leave_application/machine_api/screen/admin/all_employee_leave_details_screen.dart';
@@ -596,20 +597,20 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                           },
                         ),
 
-                        _drawerItem(
-                          context,
-                          icon: Icons.home_work_outlined,
-                          title: 'Assign WFH',
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AssignWFHScreen(),
-                              ),
-                            );
-                          },
-                        ),
+                        // _drawerItem(
+                        //   context,
+                        //   icon: Icons.home_work_outlined,
+                        //   title: 'Assign WFH',
+                        //   onTap: () {
+                        //     Navigator.pop(context);
+                        //     Navigator.push(
+                        //       context,
+                        //       MaterialPageRoute(
+                        //         builder: (_) => const AssignWFHScreen(),
+                        //       ),
+                        //     );
+                        //   },
+                        // ),
                         _drawerItem(
                           context,
                           icon: Icons.fact_check_outlined,
@@ -1227,10 +1228,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     String currentStatus,
   ) async {
     try {
-      // Prevent approving an already approved request.
       if (currentStatus == "Approved") {
-        if (!mounted) return;
-
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Already Approved")));
@@ -1238,46 +1236,103 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       }
 
       // ============================================================
-      // APPROVE REQUEST + DEDUCT BALANCE ATOMICALLY
+      // GET CURRENT LEAVE BALANCE
       // ============================================================
 
-      // This function checks that the request is Pending,
-      // deducts the balance only once, and updates status to Approved.
-      await approveLeaveBalance(
-        requestId: requestId,
-        uid: uid,
-        leaveType: leaveType,
-        days: days,
-      );
-
-      // ============================================================
-      // GET EMPLOYEE DETAILS
-      // ============================================================
-
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
+      DocumentSnapshot balanceDoc = await FirebaseFirestore.instance
+          .collection('toatl_leave')
           .doc(uid)
           .get();
 
+      if (!balanceDoc.exists) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Leave balance not found")),
+        );
+        return;
+      }
+
+      // IMPORTANT:
+      // Firestore values are strings:
+      // Cl = "1"
+      // Sl = "6.5"
+      //
+      // Therefore use DOUBLE, not INT.
+
+      double cl = double.tryParse(balanceDoc['Cl'].toString()) ?? 0.0;
+      double sl = double.tryParse(balanceDoc['Sl'].toString()) ?? 0.0;
+      double coff = double.tryParse(balanceDoc['coffCl'].toString()) ?? 0.0;
+
+      print("Current CL = $cl");
+      print("Current coff= $coff");
+      print("Current SL = $sl");
+      print("Requested Days = $days");
+
       // ============================================================
-      // SEND PUSH NOTIFICATION
+      // DEDUCT LEAVE
       // ============================================================
 
-      if (userDoc.exists) {
-        final userData = userDoc.data() as Map<String, dynamic>;
-        final token = (userData['fcmToken'] ?? '').toString();
-
-        if (token.isNotEmpty) {
-          await NotificationService.sendPush(
-            token: token,
-            title: "Leave Approved",
-            body: "Your leave request approved.",
+      if (leaveType == "Casual Leave") {
+        if (days > cl) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Only ${formatLeave(cl)} CL available")),
           );
+          return;
         }
+
+        double newCl = cl - days;
+
+        await FirebaseFirestore.instance
+            .collection('toatl_leave')
+            .doc(uid)
+            .update({"Cl": formatLeave(newCl)});
+      }
+
+      if (leaveType == "Sick Leave") {
+        if (days > sl) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Only ${formatLeave(sl)} SL available")),
+          );
+          return;
+        }
+
+        double newSl = sl - days;
+
+        await FirebaseFirestore.instance
+            .collection('toatl_leave')
+            .doc(uid)
+            .update({"Sl": formatLeave(newSl)});
+      }
+      // ============================================================
+      // DEDUCT COFF
+      // ============================================================
+
+      if (leaveType == "C-OFF" || leaveType == "COFF") {
+        if (days > coff) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Only ${formatLeave(coff)} COFF available")),
+          );
+          return;
+        }
+
+        double newCoff = coff - days;
+
+        await FirebaseFirestore.instance
+            .collection('toatl_leave')
+            .doc(uid)
+            .update({"coffCl": formatLeave(newCoff)});
       }
 
       // ============================================================
-      // ADD FIRESTORE IN-APP NOTIFICATION
+      // UPDATE REQUEST STATUS
+      // ============================================================
+
+      await FirebaseFirestore.instance
+          .collection('leave_requests')
+          .doc(requestId)
+          .update({"status": "Approved"});
+
+      // ============================================================
+      // FIRESTORE NOTIFICATION
       // ============================================================
 
       await FirebaseFirestore.instance.collection('notifications').add({
@@ -1290,22 +1345,18 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       });
 
       // ============================================================
-      // GET UPDATED LEAVE REQUEST
+      // GET LEAVE DATA
       // ============================================================
 
-      final leaveDoc = await FirebaseFirestore.instance
+      DocumentSnapshot leaveDoc = await FirebaseFirestore.instance
           .collection('leave_requests')
           .doc(requestId)
           .get();
 
-      if (!leaveDoc.exists) {
-        throw Exception("Leave request not found");
-      }
-
       final leaveData = leaveDoc.data() as Map<String, dynamic>;
 
       // ============================================================
-      // SEND APPROVAL EMAIL
+      // EMAIL
       // ============================================================
 
       await emailjs.send(
@@ -1313,20 +1364,30 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
         'template_b04xilb',
         {
           'employee_name': leaveData['employeeName'],
+
+          //   'employee_email': "siddheshwar.shingare@en3.ca",
           'employee_email': leaveData['employeeEmail'],
           'leave_type': leaveData['leaveType'],
+
           'from_date': (leaveData['fromDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
+
           'to_date': (leaveData['toDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
+
           'days': leaveData['days'].toString(),
+
+          //  'status': "Approved",
           'approved': true,
           'rejected': false,
         },
+
+        //  publicKey: '8erlfJzc6WZtfnz0o',
+        //  privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
         emailjs.Options(
           publicKey: '8erlfJzc6WZtfnz0o',
           privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
@@ -1334,30 +1395,18 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       );
 
       // ============================================================
-      // REFRESH LEAVE SUMMARY
+      // SUCCESS
       // ============================================================
-
-      if (selectedUid != null) {
-        await getLeaveData(selectedUid!);
-      }
-
-      // ============================================================
-      // SUCCESS MESSAGE
-      // ============================================================
-
-      if (!mounted) return;
 
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text("Leave Approved")));
     } catch (e) {
-      debugPrint("APPROVE LEAVE ERROR: $e");
-
-      if (!mounted) return;
+      print("APPROVE ERROR: $e");
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Failed to approve leave: $e")));
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -1369,67 +1418,95 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     String currentStatus,
   ) async {
     try {
-      debugPrint('Rejecting leave type: $leaveType');
-
       // ============================================================
-      // CHECK CURRENT STATUS
+      // ALREADY REJECTED
       // ============================================================
-
+      print('tttttttttttttttttttttttttttttttttttttttttt$leaveType');
       if (currentStatus == "Rejected") {
-        if (!mounted) return;
-
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Already Rejected")));
+
         return;
       }
+
+      // ============================================================
+      // IF PREVIOUSLY APPROVED
+      // RESTORE THE LEAVE BALANCE
+      // ============================================================
 
       if (currentStatus == "Approved") {
-        if (!mounted) return;
+        DocumentSnapshot balanceDoc = await FirebaseFirestore.instance
+            .collection('toatl_leave')
+            .doc(uid)
+            .get();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Approved leave cannot be rejected")),
-        );
-        return;
-      }
-
-      // ============================================================
-      // REJECT REQUEST
-      // ============================================================
-
-      // This transaction allows only Pending requests to be rejected.
-      // It updates the request status only.
-      // It NEVER changes employee leave balances.
-      await rejectLeaveRequest(requestId);
-
-      // ============================================================
-      // GET EMPLOYEE DETAILS
-      // ============================================================
-
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
-
-      // ============================================================
-      // SEND PUSH NOTIFICATION
-      // ============================================================
-
-      if (userDoc.exists) {
-        final userData = userDoc.data() as Map<String, dynamic>;
-        final token = (userData['fcmToken'] ?? '').toString();
-
-        if (token.isNotEmpty) {
-          await NotificationService.sendPush(
-            token: token,
-            title: "Leave Rejected",
-            body: "Your leave request was rejected.",
+        if (!balanceDoc.exists) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Leave balance not found")),
           );
+
+          return;
+        }
+
+        // IMPORTANT:
+        // Use DOUBLE because values can be 0.5, 6.5 etc.
+
+        double cl = double.tryParse(balanceDoc['Cl'].toString()) ?? 0.0;
+
+        double sl = double.tryParse(balanceDoc['Sl'].toString()) ?? 0.0;
+        double coff = double.tryParse(balanceDoc['coffCl'].toString()) ?? 0.0;
+
+        // ==========================================================
+        // RESTORE CASUAL LEAVE
+        // ==========================================================
+
+        if (leaveType == "Casual Leave") {
+          double newCl = cl + days;
+
+          await FirebaseFirestore.instance
+              .collection('toatl_leave')
+              .doc(uid)
+              .update({"Cl": newCl.toString()});
+        }
+
+        // ==========================================================
+        // RESTORE SICK LEAVE
+        // ==========================================================
+
+        if (leaveType == "Sick Leave") {
+          double newSl = sl + days;
+
+          await FirebaseFirestore.instance
+              .collection('toatl_leave')
+              .doc(uid)
+              .update({"Sl": newSl.toString()});
+        }
+
+        if (leaveType == "C-OFF" || leaveType == "COFF") {
+          double newCoff = coff + days;
+
+          await FirebaseFirestore.instance
+              .collection('toatl_leave')
+              .doc(uid)
+              .update({"coffCl": formatLeave(newCoff)});
         }
       }
+      // ==========================================================
+      // RESTORE COFF
+      // ==========================================================
 
       // ============================================================
-      // ADD FIRESTORE IN-APP NOTIFICATION
+      // UPDATE LEAVE REQUEST
+      // ============================================================
+
+      await FirebaseFirestore.instance
+          .collection('leave_requests')
+          .doc(requestId)
+          .update({"status": "Rejected"});
+
+      // ============================================================
+      // ADD IN-APP NOTIFICATION
       // ============================================================
 
       await FirebaseFirestore.instance.collection('notifications').add({
@@ -1445,7 +1522,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       // GET UPDATED LEAVE REQUEST
       // ============================================================
 
-      final leaveDoc = await FirebaseFirestore.instance
+      DocumentSnapshot leaveDoc = await FirebaseFirestore.instance
           .collection('leave_requests')
           .doc(requestId)
           .get();
@@ -1457,7 +1534,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       final leaveData = leaveDoc.data() as Map<String, dynamic>;
 
       // ============================================================
-      // SEND REJECTION EMAIL
+      // SEND EMAIL
       // ============================================================
 
       await emailjs.send(
@@ -1465,20 +1542,29 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
         'template_b04xilb',
         {
           'employee_name': leaveData['employeeName'],
+
           'employee_email': leaveData['employeeEmail'],
+          // 'employee_email': "siddheshwar.shingare@en3.ca",
           'leave_type': leaveData['leaveType'],
+
           'from_date': (leaveData['fromDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
+
           'to_date': (leaveData['toDate'] as Timestamp)
               .toDate()
               .toString()
               .split(' ')[0],
+
           'days': leaveData['days'].toString(),
           'approved': false,
           'rejected': true,
+          // 'status': 'Rejected',
+
+          // IMPORTANT
         },
+
         emailjs.Options(
           publicKey: '8erlfJzc6WZtfnz0o',
           privateKey: 'wRTOsFZnkQi6yxQX7D-rF',
@@ -1497,21 +1583,23 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       // SUCCESS MESSAGE
       // ============================================================
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Leave Rejected")));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Leave Rejected")));
+      }
     } catch (e) {
       debugPrint("REJECT LEAVE ERROR: $e");
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Failed to reject leave: $e")));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Failed to reject leave: $e")));
+      }
     }
   } // Future<void> rejectLeave(String requestId, String status) async {
+  // Future<void> rejectLeave(String requestId, String status) async {
+  // Future<void> rejectLeave(String requestId, String status) async {
   //   if (status == "Rejected") {
   //     return;
   //   }
@@ -1668,6 +1756,44 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
         ),
       ],
     );
+  }
+
+  String formatSelectedDates(
+    dynamic selectedDates,
+    Map<String, dynamic>? data,
+  ) {
+    List<DateTime> dates = [];
+
+    if (selectedDates is List) {
+      for (final date in selectedDates) {
+        if (date is Timestamp) {
+          dates.add(date.toDate());
+        } else if (date is DateTime) {
+          dates.add(date);
+        }
+      }
+    }
+
+    // Fallback for older documents
+    if (dates.isEmpty && data != null) {
+      final fromDate = data['fromDate'];
+      final toDate = data['toDate'];
+
+      if (fromDate is Timestamp) {
+        dates.add(fromDate.toDate());
+      }
+
+      if (toDate is Timestamp &&
+          (dates.isEmpty || toDate.toDate() != dates.first)) {
+        dates.add(toDate.toDate());
+      }
+    }
+
+    dates.sort((a, b) => a.compareTo(b));
+
+    return dates
+        .map((date) => DateFormat('dd MMM yyyy').format(date))
+        .join(', ');
   }
 
   String formatLeaveDate(dynamic fromValue, dynamic toValue) {
@@ -3273,6 +3399,79 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                                       ),
 
                                       const SizedBox(height: 12),
+                                      // LEAVE DATE
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_month_rounded,
+                                            size: 17,
+                                            color: Color(0xFF6D28D9),
+                                          ),
+
+                                          // const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Text(
+                                                  "Leave Date",
+                                                  style: TextStyle(
+                                                    color: Color(0xFF8A8FA3),
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  formatSelectedDates(
+                                                    (data.data()
+                                                        as Map<
+                                                          String,
+                                                          dynamic
+                                                        >?)?['selectedDates'],
+                                                    data.data()
+                                                        as Map<
+                                                          String,
+                                                          dynamic
+                                                        >?,
+                                                  ),
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF374151),
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                // Text(
+                                                //   formatLeaveDate(
+                                                //     data['fromDate'],
+                                                //     data['toDate'],
+                                                //   ),
+                                                //   style: const TextStyle(
+                                                //     color: Color(0xFF374151),
+                                                //     fontSize: 12,
+                                                //     fontWeight: FontWeight.w700,
+                                                //   ),
+                                                // ),
+
+                                                const SizedBox(height: 2),
+
+                                                Text(
+                                                  "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF6D28D9),
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                       const SizedBox(height: 12),
 
                                       // ==========================================
@@ -3322,63 +3521,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
                                       const SizedBox(height: 12),
 
-                                      // LEAVE DATE
-
-                                      // Row(
-                                      //   crossAxisAlignment:
-                                      //       CrossAxisAlignment.start,
-                                      //   children: [
-                                      //     const Icon(
-                                      //       Icons.calendar_month_rounded,
-                                      //       size: 17,
-                                      //       color: Color(0xFF6D28D9),
-                                      //     ),
-
-                                      //     const SizedBox(width: 8),
-
-                                      //     Expanded(
-                                      //       child: Column(
-                                      //         crossAxisAlignment:
-                                      //             CrossAxisAlignment.start,
-                                      //         children: [
-                                      //           const Text(
-                                      //             "Leave Date",
-                                      //             style: TextStyle(
-                                      //               color: Color(0xFF8A8FA3),
-                                      //               fontSize: 10,
-                                      //               fontWeight: FontWeight.w600,
-                                      //             ),
-                                      //           ),
-
-                                      //           const SizedBox(height: 3),
-
-                                      //           Text(
-                                      //             formatLeaveDate(
-                                      //               data['fromDate'],
-                                      //               data['toDate'],
-                                      //             ),
-                                      //             style: const TextStyle(
-                                      //               color: Color(0xFF374151),
-                                      //               fontSize: 12,
-                                      //               fontWeight: FontWeight.w700,
-                                      //             ),
-                                      //           ),
-
-                                      //           const SizedBox(height: 2),
-
-                                      //           Text(
-                                      //             "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
-                                      //             style: const TextStyle(
-                                      //               color: Color(0xFF6D28D9),
-                                      //               fontSize: 11,
-                                      //               fontWeight: FontWeight.w600,
-                                      //             ),
-                                      //           ),
-                                      //         ],
-                                      //       ),
-                                      //     ),
-                                      //   ],
-                                      // ),
                                       const SizedBox(height: 12),
 
                                       // REASON
