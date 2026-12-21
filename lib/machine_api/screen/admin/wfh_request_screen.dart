@@ -1,9 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
-
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+import 'admin_bottom_nav.dart';
 
 class WFHRequestsScreen extends StatefulWidget {
   const WFHRequestsScreen({super.key});
@@ -533,15 +532,65 @@ class _WFHRequestsScreenState extends State<WFHRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdminBottomNavBar(currentIndex: 3),
       backgroundColor: background,
+      // appBar: AppBar(
+      //   backgroundColor: Colors.transparent,
+      //   elevation: 0,
+      //   surfaceTintColor: Colors.white,
+      //
+      //   centerTitle: true,
+      //
+      //   automaticallyImplyLeading: true,
+      //   flexibleSpace: Container(
+      //     decoration: const BoxDecoration(
+      //       gradient: LinearGradient(
+      //         colors: [Color(0xFF102A56), Color(0xFF173867)],
+      //         begin: Alignment.topLeft,
+      //         end: Alignment.bottomRight,
+      //       ),
+      //     ),
+      //   ),
+      //
+      //   title: const Text(
+      //     'WFH Requests',
+      //     style: TextStyle(
+      //       color: Colors.white,
+      //       fontSize: 18,
+      //       fontWeight: FontWeight.w700,
+      //     ),
+      //   ),
+      // ),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: darkText,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        surfaceTintColor: Colors.white,
+
+        iconTheme: const IconThemeData(
+          color: Colors.white, // Back arrow color
+          size: 24,
+        ),
+
         centerTitle: true,
+        automaticallyImplyLeading: true,
+
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+
         title: const Text(
           'WFH Requests',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: Column(

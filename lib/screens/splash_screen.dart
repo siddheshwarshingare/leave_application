@@ -14,27 +14,74 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   bool _checkingUpdate = false;
 
-  // IMPORTANT:
-  // Replace this with the package/applicationId from android/app/build.gradle
-  // or android/app/build.gradle.kts
-  static const String packageName = 'YOUR_PACKAGE_NAME';
+  static const Color navy = Color(0xFF102A56);
+  static const Color lightBlue = Color(0xFFEAF1FB);
+  static const Color background = Color(0xFFF7F9FD);
+
+  late AnimationController _animationController;
+
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  late Animation<double> _textFadeAnimation;
 
   @override
   void initState() {
     super.initState();
 
+    _initializeAnimations();
     _startSplash();
   }
 
-  // ============================================================
-  // SPLASH FLOW
-  // ============================================================
+  // ==========================================
+  // ANIMATIONS
+  // ==========================================
+
+  void _initializeAnimations() {
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+
+    _fadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.0, 0.65, curve: Curves.easeIn),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.75, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.0, 0.75, curve: Curves.easeOutBack),
+      ),
+    );
+
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: const Interval(0.0, 0.75, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _textFadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.45, 1.0, curve: Curves.easeIn),
+    );
+
+    _animationController.forward();
+  }
+
+  // ==========================================
+  // SPLASH SCREEN
+  // ==========================================
 
   Future<void> _startSplash() async {
-    await Future.delayed(const Duration(seconds: 1));
+    await Future.delayed(const Duration(seconds: 3));
 
     if (!mounted) return;
 
@@ -43,49 +90,28 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (updateRequired) {
-      debugPrint('UPDATE REQUIRED -> SHOWING DIALOG');
-
       _showUpdateDialog();
-
-      // IMPORTANT:
-      // Do NOT navigate to nextScreen here.
       return;
     }
-
-    debugPrint('NO UPDATE REQUIRED -> NEXT SCREEN');
 
     _goToNextScreen();
   }
 
-  // ============================================================
-  // CHECK FIREBASE
-  // ============================================================
+  // ==========================================
+  // FIREBASE UPDATE CHECK
+  // ==========================================
 
   Future<bool> _checkUpdateRequired() async {
-    if (_checkingUpdate) {
-      return false;
-    }
+    if (_checkingUpdate) return false;
 
     _checkingUpdate = true;
 
     try {
-      // --------------------------------------------------------
-      // INSTALLED APP VERSION
-      // --------------------------------------------------------
-
       final PackageInfo packageInfo = await PackageInfo.fromPlatform();
 
       final String currentVersion = packageInfo.version.trim();
 
-      final String buildNumber = packageInfo.buildNumber.trim();
-
       debugPrint('INSTALLED VERSION = $currentVersion');
-
-      debugPrint('BUILD NUMBER = $buildNumber');
-
-      // --------------------------------------------------------
-      // FIREBASE
-      // --------------------------------------------------------
 
       final DocumentSnapshot<Map<String, dynamic>> snapshot =
           await FirebaseFirestore.instance
@@ -93,93 +119,40 @@ class _SplashScreenState extends State<SplashScreen> {
               .doc('app_update')
               .get();
 
-      if (!snapshot.exists) {
-        debugPrint('app_config/app_update NOT FOUND');
-
-        return false;
-      }
+      if (!snapshot.exists) return false;
 
       final Map<String, dynamic>? data = snapshot.data();
 
-      if (data == null) {
-        return false;
-      }
-
-      // --------------------------------------------------------
-      // UPDATE REQUIRED
-      // --------------------------------------------------------
+      if (data == null) return false;
 
       final bool updateRequired = data['updateRequired'] == true;
 
       String latestVersion = data['latestVersion']?.toString().trim() ?? '';
 
-      // Remove accidental quotes from Firebase
       latestVersion = latestVersion.replaceAll('"', '');
 
-      debugPrint('CURRENT APP VERSION = $currentVersion');
+      debugPrint('CURRENT VERSION = $currentVersion');
+      debugPrint('LATEST VERSION = $latestVersion');
 
-      debugPrint('Firebase updateRequired = $updateRequired');
+      if (!updateRequired) return false;
 
-      debugPrint('Firebase latestVersion = $latestVersion');
-
-      // --------------------------------------------------------
-      // ADMIN HAS DISABLED UPDATE
-      // --------------------------------------------------------
-
-      if (!updateRequired) {
-        return false;
-      }
-
-      // --------------------------------------------------------
-      // NO VERSION
-      // --------------------------------------------------------
-
-      if (latestVersion.isEmpty) {
-        debugPrint('Update enabled but latestVersion is empty');
-
-        return true;
-      }
-
-      // --------------------------------------------------------
-      // VERSION COMPARISON
-      // --------------------------------------------------------
+      if (latestVersion.isEmpty) return true;
 
       final int comparison = _compareVersions(currentVersion, latestVersion);
 
-      debugPrint('Version comparison = $comparison');
-
-      if (comparison < 0) {
-        debugPrint(
-          'UPDATE REQUIRED: '
-          '$currentVersion -> $latestVersion',
-        );
-
-        return true;
-      }
-
-      debugPrint('Current version is already up to date.');
-
-      return false;
+      return comparison < 0;
     } catch (e, stackTrace) {
       debugPrint('Error checking app update: $e');
-
       debugPrint('$stackTrace');
 
-      // If Firebase fails,
-      // allow the user to continue.
       return false;
     } finally {
       _checkingUpdate = false;
     }
   }
 
-  // ============================================================
-  // VERSION COMPARISON
-  // ============================================================
-
   int _compareVersions(String currentVersion, String latestVersion) {
     final List<int> current = _parseVersion(currentVersion);
-
     final List<int> latest = _parseVersion(latestVersion);
 
     final int maxLength = current.length > latest.length
@@ -191,21 +164,12 @@ class _SplashScreenState extends State<SplashScreen> {
 
       final int latestPart = i < latest.length ? latest[i] : 0;
 
-      if (currentPart < latestPart) {
-        return -1;
-      }
-
-      if (currentPart > latestPart) {
-        return 1;
-      }
+      if (currentPart < latestPart) return -1;
+      if (currentPart > latestPart) return 1;
     }
 
     return 0;
   }
-
-  // ============================================================
-  // PARSE VERSION
-  // ============================================================
 
   List<int> _parseVersion(String version) {
     return version
@@ -216,33 +180,80 @@ class _SplashScreenState extends State<SplashScreen> {
         .toList();
   }
 
-  // ============================================================
+  // ==========================================
   // UPDATE DIALOG
-  // ============================================================
+  // ==========================================
 
   void _showUpdateDialog() {
     if (!mounted) return;
 
-    debugPrint('SHOWING UPDATE DIALOG');
-
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
+      builder: (dialogContext) {
         return PopScope(
           canPop: false,
           child: AlertDialog(
-            title: const Text('Update Available'),
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+
+            icon: Container(
+              height: 55,
+              width: 55,
+              decoration: BoxDecoration(
+                color: lightBlue,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.system_update_rounded,
+                color: navy,
+                size: 28,
+              ),
+            ),
+
+            title: const Text(
+              'Update Available',
+              style: TextStyle(
+                color: navy,
+                fontWeight: FontWeight.bold,
+                fontSize: 19,
+              ),
+            ),
+
             content: const Text(
               'A new version of the app is available. '
               'Please update the app to continue.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFF64748B),
+                fontSize: 14,
+                height: 1.5,
+              ),
             ),
+
+            actionsAlignment: MainAxisAlignment.center,
+
             actions: [
-              TextButton(
-                onPressed: () {
-                  _openPlayStore();
-                },
-                child: const Text('Update Now'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _openPlayStore,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: navy,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Update Now',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
             ],
           ),
@@ -251,23 +262,16 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  // ============================================================
-  // OPEN PLAY STORE
-  // ============================================================
   Future<void> _openPlayStore() async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final packageName = packageInfo.packageName;
-
-      debugPrint('Installed package name: $packageName');
 
       final Uri playStoreUrl = Uri.https(
         'play.google.com',
         '/store/apps/details',
         {'id': packageName},
       );
-
-      debugPrint('Play Store URL: $playStoreUrl');
 
       final bool launched = await launchUrl(
         playStoreUrl,
@@ -289,9 +293,10 @@ class _SplashScreenState extends State<SplashScreen> {
       );
     }
   }
-  // ============================================================
-  // NORMAL NAVIGATION
-  // ============================================================
+
+  // ==========================================
+  // NAVIGATION
+  // ==========================================
 
   void _goToNextScreen() {
     if (!mounted) return;
@@ -302,29 +307,190 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
+  // ==========================================
+  // DISPOSE
+  // ==========================================
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  // ==========================================
+  // SPLASH UI
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset('assets/MobApp.png', width: 800, height: 800),
+    final double screenWidth = MediaQuery.of(context).size.width;
 
-            const Text(
-              'Leave Application',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+    return MaterialApp(
+      home: Scaffold(
+        backgroundColor: background,
+
+        body: SafeArea(
+          child: SizedBox.expand(
+            child: Stack(
+              children: [
+                // Background decorative circles
+                Positioned(
+                  top: -100,
+                  right: -90,
+                  child: Container(
+                    height: 240,
+                    width: 240,
+                    decoration: BoxDecoration(
+                      color: lightBlue.withValues(alpha: 0.55),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+
+                Positioned(
+                  bottom: -120,
+                  left: -100,
+                  child: Container(
+                    height: 200,
+                    width: 260,
+                    decoration: BoxDecoration(
+                      color: lightBlue.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+
+                // Main content
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // ANIMATED LOGO
+                        FadeTransition(
+                          opacity: _fadeAnimation,
+
+                          child: SlideTransition(
+                            position: _slideAnimation,
+
+                            child: ScaleTransition(
+                              scale: _scaleAnimation,
+
+                              child: Container(
+                                width: screenWidth > 400
+                                    ? 340
+                                    : screenWidth - 48,
+
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 12,
+                                ),
+
+                                decoration: BoxDecoration(
+                                  // color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+
+                                  boxShadow: [
+                                    // BoxShadow(
+                                    //   color: navy.withValues(alpha: 0.08),
+                                    //   blurRadius: 30,
+                                    //   spreadRadius: 2,
+                                    //   offset: const Offset(0, 12),
+                                    // ),
+                                  ],
+                                ),
+
+                                child: Image.asset(
+                                  'assets/enquad_logo.png',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.center,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 38),
+
+                        // ANIMATED APP TITLE
+                        FadeTransition(
+                          opacity: _textFadeAnimation,
+
+                          child: Column(
+                            children: [
+                              const Text(
+                                'Leave Application',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                  color: navy,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+
+                              const SizedBox(height: 9),
+
+                              const Text(
+                                'Manage your leave with ease',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF718096),
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 42),
+
+                        // LOADING INDICATOR
+                        FadeTransition(
+                          opacity: _textFadeAnimation,
+
+                          child: const SizedBox(
+                            height: 27,
+                            width: 27,
+
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: navy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // BOTTOM BRANDING
+                Positioned(
+                  bottom: 18,
+                  left: 0,
+                  right: 0,
+
+                  child: FadeTransition(
+                    opacity: _textFadeAnimation,
+
+                    child: const Text(
+                      'POWERED BY Enquad Solutions (India) Pvt. Ltd.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF94A3B8),
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-
-            const SizedBox(height: 10),
-
-            const CircularProgressIndicator(),
-          ],
+          ),
         ),
       ),
     );

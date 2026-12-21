@@ -1,6 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:leave_application/screens/coff_history_screen.dart';
+import 'package:leave_application/screens/dashboard_screen.dart';
+import 'package:leave_application/screens/leave_history_screen.dart';
+import 'package:leave_application/screens/login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -27,11 +32,18 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _logout(BuildContext context) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+
       await FirebaseAuth.instance.signOut();
 
       if (!context.mounted) return;
 
-      Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
     } catch (e) {
       if (!context.mounted) return;
 
@@ -42,6 +54,137 @@ class ProfileScreen extends StatelessWidget {
         ),
       );
     }
+  }
+
+  void _onTabTapped(BuildContext context, int targetIndex, int currentIndex) {
+    if (targetIndex == currentIndex) return;
+
+    Widget targetScreen;
+    switch (targetIndex) {
+      case 0:
+        targetScreen = const DashboardScreen();
+        break;
+      case 1:
+        targetScreen = const LeaveHistoryScreen();
+        break;
+      case 2:
+        targetScreen = const CoffHistoryScreen();
+        break;
+      case 3:
+        targetScreen = const ProfileScreen();
+        break;
+      default:
+        return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => targetScreen,
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 150),
+        reverseTransitionDuration: const Duration(milliseconds: 150),
+      ),
+    );
+  }
+
+  Widget _bottomNavigationBar(BuildContext context, int currentIndex) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF102A56), Color(0xFF173867)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 66,
+          child: Row(
+            children: [
+              _bottomNavItem(
+                context,
+                icon: Icons.home_rounded,
+                label: "Home",
+                selected: currentIndex == 0,
+                onTap: () => _onTabTapped(context, 0, currentIndex),
+              ),
+              _bottomNavItem(
+                context,
+                icon: Icons.description_outlined,
+                label: "My Leave",
+                selected: currentIndex == 1,
+                onTap: () => _onTabTapped(context, 1, currentIndex),
+              ),
+              _bottomNavItem(
+                context,
+                icon: Icons.history_rounded,
+                label: "C-Off",
+                selected: currentIndex == 2,
+                onTap: () => _onTabTapped(context, 2, currentIndex),
+              ),
+              _bottomNavItem(
+                context,
+                icon: Icons.person_outline_rounded,
+                label: "Profile",
+                selected: currentIndex == 3,
+                onTap: () => _onTabTapped(context, 3, currentIndex),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomNavItem(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    bool selected = false,
+    required VoidCallback onTap,
+  }) {
+    final color = selected ? const Color(0xFFFF6B1A) : const Color(0xFF687284);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 3),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 2,
+              width: selected ? 35 : 0,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF6B1A),
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // ============================================================
@@ -61,60 +204,35 @@ class ProfileScreen extends StatelessWidget {
         ),
       );
     }
-    // _ModernSection(
-    //   title: "Personal Information",
-    //   children: [
-    //     _ModernProfileRow(
-    //       icon: Icons.email_outlined,
-    //       label: "Email",
-    //       value: email,
-    //     ),
-    //     const _ModernDivider(),
-    //     _ModernProfileRow(
-    //       icon: Icons.phone_outlined,
-    //       label: "Phone",
-    //       value: phone,
-    //     ),
-    //   ],
-    // ),
-    if (currentUser == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF8FAFC),
-        body: Center(
-          child: Text(
-            'User not logged in',
-            style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
-          ),
-        ),
-      );
-    }
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      bottomNavigationBar: _bottomNavigationBar(context, 3),
 
       // ========================================================
       // APP BAR
       // ========================================================
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F8FC),
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-
-        leading: IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18,
-            color: Color(0xFF1F2937),
+        automaticallyImplyLeading: false,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
         ),
 
         title: const Text(
           "My Profile",
           style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1F2937),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
           ),
         ),
       ),
@@ -310,25 +428,6 @@ class ProfileScreen extends StatelessWidget {
                             ),
 
                             const SizedBox(height: 12),
-
-                            // Container(
-                            //   padding: const EdgeInsets.symmetric(
-                            //     horizontal: 12,
-                            //     vertical: 6,
-                            //   ),
-                            //   decoration: BoxDecoration(
-                            //     color: Colors.white.withOpacity(.18),
-                            //     borderRadius: BorderRadius.circular(20),
-                            //   ),
-                            //   child: Text(
-                            //     employeeId == '-' ? 'Employee' : 'ID • $employeeId',
-                            //     style: const TextStyle(
-                            //       color: Colors.white,
-                            //       fontSize: 11,
-                            //       fontWeight: FontWeight.w600,
-                            //     ),
-                            //   ),
-                            // ),
                           ],
                         ),
                       ],
@@ -351,18 +450,6 @@ class ProfileScreen extends StatelessWidget {
                       ),
 
                       const _ModernDivider(),
-
-                      // _ModernProfileRow(
-                      //   icon: Icons.phone_outlined,
-                      //   label: 'Phone',
-                      //   value: phone,
-                      // ),
-
-                      // _ModernProfileRow(
-                      //   icon: Icons.people,
-                      //   label: 'Emp Code',
-                      //   value: empCode,
-                      // ),
                     ],
                   ),
 
@@ -375,11 +462,6 @@ class ProfileScreen extends StatelessWidget {
                     title: 'Work Information',
 
                     children: [
-                      // _ModernProfileRow(
-                      //   icon: Icons.badge_outlined,
-                      //   label: 'Employee ID',
-                      //   value: employeeId,
-                      // ),
                       const _ModernDivider(),
 
                       _ModernProfileRow(
@@ -389,90 +471,44 @@ class ProfileScreen extends StatelessWidget {
                       ),
 
                       const _ModernDivider(),
-
-                      // _ModernProfileRow(
-                      //   icon: Icons.person_outline_rounded,
-                      //   label: 'Manager',
-                      //   value: manager,
-                      // ),
                     ],
                   ),
 
                   const SizedBox(height: 16),
 
                   // ==================================================
-                  // EDIT PROFILE
+                  // LOGOUT BUTTON
                   // ==================================================
-                  // SizedBox(
-                  //   width: double.infinity,
-                  //   height: 50,
-                  //   child: ElevatedButton.icon(
-                  //     onPressed: () => _editProfile(context),
-                  //     icon: const Icon(Icons.edit_outlined, size: 18),
-                  //     label: const Text(
-                  //       "Edit Profile",
-                  //       style: TextStyle(
-                  //         fontSize: 14,
-                  //         fontWeight: FontWeight.w600,
-                  //       ),
-                  //     ),
-                  //     style: ElevatedButton.styleFrom(
-                  //       backgroundColor: const Color(0xFF173867),
-                  //       foregroundColor: Colors.white,
-                  //       elevation: 0,
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(14),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // ),
-                  const SizedBox(height: 200),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showLogoutDialog(context),
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        size: 18,
+                        color: Color(0xFFDC2626),
+                      ),
+                      label: const Text(
+                        "Logout",
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFF1F2),
+                        foregroundColor: const Color(0xFFDC2626),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
 
-                  // ==================================================
-                  // LOGOUT
-                  // ==================================================
-                  // SizedBox(
-                  //   width: double.infinity,
-                  //   height: 42,
-
-                  //   child: OutlinedButton(
-                  //     onPressed: () {
-                  //       _showLogoutDialog(context);
-                  //     },
-
-                  //     style: OutlinedButton.styleFrom(
-                  //       backgroundColor: Colors.white,
-                  //       //  backgroundColor: const Color(0xFF6D28D9),
-                  //       foregroundColor: const Color(0xFFDC2626),
-
-                  //       side: const BorderSide(color: Color(0xFF6D28D9)),
-
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(10),
-                  //       ),
-                  //     ),
-
-                  //     child: Row(
-                  //       mainAxisAlignment: MainAxisAlignment.center,
-
-                  //       children: const [
-                  //         Icon(Icons.logout_rounded, size: 17),
-
-                  //         SizedBox(width: 7),
-
-                  //         Text(
-                  //           'Logout',
-                  //           style: TextStyle(
-                  //             fontSize: 12,
-                  //             fontWeight: FontWeight.w600,
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
-
-                  // const SizedBox(height: 14),
+                  const SizedBox(height: 20),
 
                   // ==================================================
                   // FOOTER
@@ -512,61 +548,124 @@ class ProfileScreen extends StatelessWidget {
   // LOGOUT DIALOG
   // ============================================================
 
+  // ============================================================
+  // LOGOUT BOTTOM SHEET
+  // ============================================================
+
   void _showLogoutDialog(BuildContext context) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 34),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-
-          title: const Text(
-            'Logout',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF172033),
-            ),
-          ),
-
-          content: const Text(
-            'Are you sure you want to logout?',
-            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-          ),
-
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-
-              child: const Text(
-                'Cancel',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-              ),
-            ),
-
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-
-                await _logout(context);
-              },
-
-              child: const Text(
-                'Logout',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFFDC2626),
-                  fontWeight: FontWeight.w600,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              Container(
+                height: 58,
+                width: 58,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F2),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.logout_rounded,
+                  color: Color(0xFFDC2626),
+                  size: 27,
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                "Logout?",
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF172033),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                "Are you sure you want to logout from your account?",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF374151),
+                          side: const BorderSide(color: Color(0xFFE5E7EB)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          Navigator.pop(dialogContext);
+                          await _logout(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        child: const Text(
+                          "Logout",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
@@ -816,12 +915,7 @@ class _InitialsAvatar extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
 
-      decoration: const BoxDecoration(
-        color: _orange,
-        // gradient: LinearGradient(
-        //   colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
-        // ),
-      ),
+      decoration: const BoxDecoration(color: _orange),
 
       child: Text(
         initials,

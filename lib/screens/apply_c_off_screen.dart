@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:leave_application/constants/app_colors.dart';
 import 'package:leave_application/screens/leave_screen.dart';
 import 'package:leave_application/services/notification_service.dart';
 
@@ -333,9 +334,10 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
   }
 
   Future<void> openToAdminSelector() async {
-    final Set<String>? result = await showDialog<Set<String>>(
+    final Set<String>? result = await showModalBottomSheet<Set<String>>(
       context: context,
-      barrierDismissible: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) {
         return ToAdminSelectionDialog(
           admins: admins,
@@ -446,9 +448,10 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
   Future<void> openCcEmployeeSelector() async {
     final Set<String> initialSelection = Set<String>.from(selectedCcEmails);
 
-    final Set<String>? result = await showDialog<Set<String>>(
+    final Set<String>? result = await showModalBottomSheet<Set<String>>(
       context: context,
-      barrierDismissible: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) {
         return CcEmployeeSelectionDialog(
           employees: employees,
@@ -855,7 +858,7 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
             children: [
               IconButton(
                 onPressed: previousMonth,
-                icon: const Icon(Icons.chevron_left, color: Color(0xFF6C2BD9)),
+                icon: const Icon(Icons.chevron_left, color: AppColors.cardBlue),
               ),
 
               Expanded(
@@ -871,7 +874,10 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
               IconButton(
                 onPressed: nextMonth,
-                icon: const Icon(Icons.chevron_right, color: Color(0xFF6C2BD9)),
+                icon: const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.cardBlue,
+                ),
               ),
             ],
           ),
@@ -928,8 +934,73 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
               );
             }),
           ),
+
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 10),
+
+          // ====================================================
+          // CALENDAR LEGEND
+          // ====================================================
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              _legendItem(
+                color: const Color(0xFFE0F2FE),
+                borderColor: const Color(0xFFBAE6FD),
+                label: "W-Off",
+              ),
+              _legendItem(
+                color: const Color(0xFFFEF3C7),
+                borderColor: const Color(0xFFFCD34D),
+                label: "Holiday",
+              ),
+              _legendItem(
+                color: AppColors.cardBlue,
+                borderColor: AppColors.cardBlue,
+                label: "Selected",
+              ),
+              _legendItem(
+                color: const Color(0xFFF1F5F9),
+                borderColor: const Color(0xFFE2E8F0),
+                label: "Claimed",
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _legendItem({
+    required Color color,
+    required Color borderColor,
+    required String label,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: borderColor),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF64748B),
+          ),
+        ),
+      ],
     );
   }
 
@@ -946,34 +1017,57 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
     final claimed = claimedDates.contains(key);
 
-    final type = getDayType(date);
+    final isWOff = isWeeklyOff(date);
+
+    final isHoliday = holidayNames.containsKey(key);
 
     Color backgroundColor = Colors.transparent;
-    Color textColor = const Color(0xFF444444);
+    Color textColor = const Color(0xFF94A3B8);
+
+    String? subLabel;
+    Color subLabelBg = Colors.transparent;
+    Color subLabelTextColor = Colors.transparent;
 
     if (claimed) {
-      backgroundColor = const Color(0xFFECECEC);
-      textColor = const Color(0xFFAAAAAA);
+      backgroundColor = const Color(0xFFF1F5F9);
+      textColor = const Color(0xFF94A3B8);
+      subLabel = "Claimed";
+      subLabelBg = const Color(0xFFE2E8F0);
+      subLabelTextColor = const Color(0xFF64748B);
     } else if (selected) {
-      backgroundColor = const Color(0xFF6C2BD9);
+      backgroundColor = AppColors.cardBlue;
       textColor = Colors.white;
-    } else if (valid) {
-      backgroundColor = const Color(0xFFF3F0FF);
-      textColor = const Color(0xFF6C2BD9);
-    } else {
-      textColor = const Color(0xFFCCCCCC);
+      subLabel = isHoliday ? "Holiday" : "W-Off";
+      subLabelBg = Colors.white.withValues(alpha: 0.25);
+      subLabelTextColor = Colors.white;
+    } else if (isHoliday) {
+      backgroundColor = const Color(0xFFFFFBEB);
+      textColor = const Color(0xFFB45309);
+      subLabel = "Holiday";
+      subLabelBg = const Color(0xFFFEF3C7);
+      subLabelTextColor = const Color(0xFFD97706);
+    } else if (isWOff) {
+      backgroundColor = const Color(0xFFF0F9FF);
+      textColor = const Color(0xFF0369A1);
+      subLabel = "W-Off";
+      subLabelBg = const Color(0xFFE0F2FE);
+      subLabelTextColor = const Color(0xFF0284C7);
     }
 
     return GestureDetector(
       onTap: valid ? () => toggleDate(date) : null,
       child: Container(
-        height: 52,
-        margin: const EdgeInsets.all(3),
+        height: 56,
+        margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(10),
           border: selected
-              ? Border.all(color: const Color(0xFF6C2BD9), width: 2)
+              ? Border.all(color: AppColors.cardBlue, width: 2)
+              : isHoliday
+              ? Border.all(color: const Color(0xFFFCD34D), width: 1)
+              : isWOff
+              ? Border.all(color: const Color(0xFFBAE6FD), width: 1)
               : null,
         ),
         child: Column(
@@ -982,27 +1076,30 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
             Text(
               "${date.day}",
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: textColor,
               ),
             ),
 
-            const SizedBox(height: 2),
-
-            if (claimed)
-              const Icon(Icons.check, size: 11, color: Color(0xFF999999))
-            else if (selected)
-              const Icon(Icons.check, size: 11, color: Colors.white)
-            else if (type != null)
+            if (subLabel != null) ...[
+              const SizedBox(height: 2),
               Container(
-                width: 5,
-                height: 5,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF6C2BD9),
-                  shape: BoxShape.circle,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: subLabelBg,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  subLabel,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
+                    color: subLabelTextColor,
+                  ),
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -1420,13 +1517,13 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
   Widget sectionLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(left: 2, bottom: 7),
+      padding: const EdgeInsets.only(left: 2, bottom: 6),
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF777777),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.dashboardTextDark,
         ),
       ),
     );
@@ -1441,22 +1538,37 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
     final selectedCount = selectedWorkedDates.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
+      backgroundColor: const Color(0xFFF8F9FD),
 
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202020),
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
-
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 19),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 19,
+            color: Colors.white,
+          ),
           onPressed: loading ? null : () => Navigator.pop(context),
         ),
-
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         title: const Text(
           "Apply C-Off",
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.5,
+          ),
         ),
       ),
 
@@ -1473,14 +1585,14 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F0FF),
+                  color: const Color(0xFFEBF3FC),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5DEFF)),
+                  border: Border.all(color: const Color(0xFFD0E2F7)),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, color: Color(0xFF6C2BD9)),
+                    Icon(Icons.info_outline, color: AppColors.cardBlue),
 
                     SizedBox(width: 10),
 
@@ -1515,7 +1627,7 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF6C2BD9)),
+                    child: CircularProgressIndicator(color: AppColors.cardBlue),
                   ),
                 )
               else
@@ -1529,11 +1641,6 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
               buildSelectedDates(),
 
               const SizedBox(height: 17),
-
-              // =================================================
-              // REASON
-              // =================================================
-              sectionLabel("Reason"),
 
               // =================================================
               // TO ADMIN
@@ -1565,6 +1672,11 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
                 ),
 
               const SizedBox(height: 17),
+
+              // =================================================
+              // REASON
+              // =================================================
+              sectionLabel("Reason"),
 
               TextFormField(
                 controller: reasonController,
@@ -1599,7 +1711,10 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF6C2BD9)),
+                    borderSide: const BorderSide(
+                      color: AppColors.cardBlue,
+                      width: 1.2,
+                    ),
                   ),
                 ),
 
@@ -1628,9 +1743,9 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3F0FF),
+                    color: const Color(0xFFEBF3FC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE5DEFF)),
+                    border: Border.all(color: const Color(0xFFD0E2F7)),
                   ),
                   child: Row(
                     children: [
@@ -1662,39 +1777,47 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
 
                       const Icon(
                         Icons.card_giftcard_outlined,
-                        color: Color(0xFF6C2BD9),
+                        color: AppColors.cardBlue,
                         size: 28,
                       ),
                     ],
                   ),
                 ),
 
-              const SizedBox(height: 35),
+              const SizedBox(height: 25),
 
               // =================================================
               // SUBMIT
               // =================================================
-              SizedBox(
+              Container(
                 height: 52,
                 width: double.infinity,
-
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF102A56), Color(0xFF173867)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF102A56).withOpacity(0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
                 child: ElevatedButton(
                   onPressed: loading || loadingCalendar ? null : submitCOff,
-
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6C2BD9),
-
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
                     foregroundColor: Colors.white,
-
-                    disabledBackgroundColor: const Color(0xFFB8A5E8),
-
-                    elevation: 0,
-
+                    disabledBackgroundColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-
                   child: loading
                       ? const SizedBox(
                           height: 23,
@@ -1710,7 +1833,7 @@ class _ApplyCOffScreenState extends State<ApplyCOffScreen> {
                               : "Submit $selectedCount C-Off ${selectedCount == 1 ? 'Request' : 'Requests'}",
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                 ),

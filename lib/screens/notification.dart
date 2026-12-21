@@ -9,7 +9,31 @@ class NotificationScreen extends StatefulWidget {
   State<NotificationScreen> createState() => _NotificationScreenState();
 }
 
-class _NotificationScreenState extends State<NotificationScreen> {
+class _NotificationScreenState extends State<NotificationScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOut,
+    );
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
   Future<void> markNotificationRead(String notificationId) async {
     await FirebaseFirestore.instance
         .collection('notifications')
@@ -47,13 +71,28 @@ class _NotificationScreenState extends State<NotificationScreen> {
       backgroundColor: const Color(0xFFF7F8FC),
 
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           "Notifications",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF17133A),
-        elevation: 0,
       ),
 
       body: StreamBuilder<QuerySnapshot>(
@@ -81,256 +120,277 @@ class _NotificationScreenState extends State<NotificationScreen> {
           }
 
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text(
-                "No Notifications",
-                style: TextStyle(color: Color(0xFF6B7280), fontSize: 15),
+            return FadeTransition(
+              opacity: _fadeAnimation,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF6D28D9).withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_off_rounded,
+                        size: 32,
+                        color: Color(0xFF6D28D9),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      "All Caught Up!",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17133A),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      "You have no new notifications right now.",
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF7B8192),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
 
           final docs = snapshot.data!.docs;
 
-          return ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          return FadeTransition(
+            opacity: _fadeAnimation,
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
 
-            itemCount: docs.length,
+              itemCount: docs.length,
 
-            itemBuilder: (context, index) {
-              final doc = docs[index];
+              itemBuilder: (context, index) {
+                final doc = docs[index];
 
-              final data = doc.data() as Map<String, dynamic>;
+                final data = doc.data() as Map<String, dynamic>;
 
-              // ==========================================
-              // READ / UNREAD
-              // ==========================================
+                // ==========================================
+                // READ / UNREAD
+                // ==========================================
 
-              final bool isRead = data['isRead'] == true;
+                final bool isRead = data['isRead'] == true;
 
-              final String title = data['title']?.toString() ?? "Notification";
+                final String title =
+                    data['title']?.toString() ?? "Notification";
 
-              final String body = data['body']?.toString() ?? "";
+                final String body = data['body']?.toString() ?? "";
 
-              final Timestamp? timestamp = data['createdAt'] is Timestamp
-                  ? data['createdAt'] as Timestamp
-                  : null;
+                final Timestamp? timestamp = data['createdAt'] is Timestamp
+                    ? data['createdAt'] as Timestamp
+                    : null;
 
-              // ==========================================
-              // NOTIFICATION TYPE
-              // ==========================================
+                // ==========================================
+                // NOTIFICATION TYPE
+                // ==========================================
 
-              final bool isApproved = title.toLowerCase().contains("approved");
+                final bool isApproved = title.toLowerCase().contains(
+                  "approved",
+                );
 
-              final bool isRejected = title.toLowerCase().contains("rejected");
+                final bool isRejected = title.toLowerCase().contains(
+                  "rejected",
+                );
 
-              Color iconColor;
-              Color iconBackground;
-              IconData icon;
+                Color iconColor;
+                Color iconBackground;
+                IconData icon;
 
-              if (isApproved) {
-                iconColor = const Color(0xFF16A34A);
-                iconBackground = const Color(0xFFDCFCE7);
-                icon = Icons.check_circle_rounded;
-              } else if (isRejected) {
-                iconColor = const Color(0xFFDC2626);
-                iconBackground = const Color(0xFFFEE2E2);
-                icon = Icons.cancel_rounded;
-              } else {
-                iconColor = const Color(0xFF6D28D9);
-                iconBackground = const Color(0xFFF0E9FF);
-                icon = Icons.notifications_rounded;
-              }
+                if (isApproved) {
+                  iconColor = const Color(0xFF16A34A);
+                  iconBackground = const Color(0xFFDCFCE7);
+                  icon = Icons.check_circle_rounded;
+                } else if (isRejected) {
+                  iconColor = const Color(0xFFDC2626);
+                  iconBackground = const Color(0xFFFEE2E2);
+                  icon = Icons.cancel_rounded;
+                } else {
+                  iconColor = const Color(0xFF6D28D9);
+                  iconBackground = const Color(0xFFF0E9FF);
+                  icon = Icons.notifications_rounded;
+                }
 
-              return GestureDetector(
-                onTap: () async {
-                  // ==========================================
-                  // ONLY THIS NOTIFICATION BECOMES READ
-                  // ==========================================
-
-                  if (!isRead) {
-                    await markNotificationRead(doc.id);
-                  }
-
-                  // Optional:
-                  // Here you can navigate to leave details.
-                },
-
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-
-                  margin: const EdgeInsets.only(bottom: 10),
-
-                  padding: const EdgeInsets.all(14),
-
-                  decoration: BoxDecoration(
+                return GestureDetector(
+                  onTap: () async {
                     // ==========================================
-                    // UNREAD = LIGHT PURPLE
-                    // READ = WHITE
+                    // ONLY THIS NOTIFICATION BECOMES READ
                     // ==========================================
 
-                    color: isRead ? Colors.white : const Color(0xFFF3EEFF),
+                    if (!isRead) {
+                      await markNotificationRead(doc.id);
+                    }
+                  },
 
-                    borderRadius: BorderRadius.circular(16),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
 
-                    border: Border.all(
-                      color: isRead
-                          ? const Color(0xFFE5E7EB)
-                          : const Color(0xFFD8C8FF),
+                    margin: const EdgeInsets.only(bottom: 10),
 
-                      width: isRead ? 1 : 1.3,
+                    padding: const EdgeInsets.all(14),
+
+                    decoration: BoxDecoration(
+                      // ==========================================
+                      // UNREAD = LIGHT PURPLE
+                      // READ = WHITE
+                      // ==========================================
+                      color: isRead ? Colors.white : const Color(0xFFF3EEFF),
+
+                      borderRadius: BorderRadius.circular(16),
+
+                      border: Border.all(
+                        color: isRead
+                            ? const Color(0xFFE5E7EB)
+                            : const Color(0xFFD8C8FF),
+
+                        width: isRead ? 1 : 1.3,
+                      ),
+
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(isRead ? .025 : .06),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
 
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(isRead ? .025 : .06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ==========================================
+                        // ICON
+                        // ==========================================
+                        Container(
+                          width: 44,
+                          height: 44,
 
-                    children: [
-                      // ==========================================
-                      // ICON
-                      // ==========================================
+                          decoration: BoxDecoration(
+                            color: iconBackground,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
 
-                      Container(
-                        width: 44,
-                        height: 44,
-
-                        decoration: BoxDecoration(
-                          color: iconBackground,
-                          borderRadius: BorderRadius.circular(13),
+                          child: Icon(icon, color: iconColor, size: 23),
                         ),
 
-                        child: Icon(icon, color: iconColor, size: 23),
-                      ),
+                        const SizedBox(width: 12),
 
-                      const SizedBox(width: 12),
+                        // ==========================================
+                        // CONTENT
+                        // ==========================================
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
 
-                      // ==========================================
-                      // CONTENT
-                      // ==========================================
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
 
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      title,
 
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    title,
+                                      style: TextStyle(
+                                        color: const Color(0xFF111936),
 
-                                    style: TextStyle(
-                                      color: const Color(0xFF17133A),
+                                        fontSize: 13.5,
 
-                                      fontSize: 14,
-
-                                      fontWeight: isRead
-                                          ? FontWeight.w600
-                                          : FontWeight.w800,
+                                        fontWeight: isRead
+                                            ? FontWeight.w700
+                                            : FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                ),
 
-                                // ==================================
-                                // UNREAD DOT
-                                // ==================================
-                                if (!isRead)
-                                  Container(
-                                    width: 9,
-                                    height: 9,
+                                  // ==================================
+                                  // UNREAD DOT
+                                  // ==================================
+                                  if (!isRead)
+                                    Container(
+                                      width: 9,
+                                      height: 9,
 
-                                    margin: const EdgeInsets.only(
-                                      left: 8,
-                                      top: 5,
+                                      margin: const EdgeInsets.only(
+                                        left: 8,
+                                        top: 5,
+                                      ),
+
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF6D28D9),
+                                        shape: BoxShape.circle,
+                                      ),
                                     ),
-
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF6D28D9),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 5),
-
-                            Text(
-                              body,
-
-                              style: TextStyle(
-                                color: const Color(0xFF4B5563),
-
-                                fontSize: 12,
-
-                                fontWeight: isRead
-                                    ? FontWeight.w400
-                                    : FontWeight.w500,
-
-                                height: 1.4,
+                                ],
                               ),
-                            ),
 
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 4),
 
-                            // ==========================================
-                            // TIME
-                            // ==========================================
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.access_time_rounded,
-                                  size: 13,
-                                  color: Color(0xFF9CA3AF),
+                              Text(
+                                body,
+
+                                style: TextStyle(
+                                  color: const Color(0xFF7B8192),
+
+                                  fontSize: 11,
+
+                                  fontWeight: isRead
+                                      ? FontWeight.w500
+                                      : FontWeight.w600,
+
+                                  height: 1.35,
                                 ),
+                              ),
 
-                                const SizedBox(width: 4),
+                              const SizedBox(height: 8),
 
-                                Text(
-                                  formatDate(timestamp),
-
-                                  style: const TextStyle(
+                              // ==========================================
+                              // TIME
+                              // ==========================================
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.access_time_rounded,
+                                    size: 13,
                                     color: Color(0xFF9CA3AF),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
                                   ),
-                                ),
 
-                                const Spacer(),
+                                  const SizedBox(width: 4),
 
-                                // ======================================
-                                // READ / UNREAD LABEL
-                                // ======================================
-                                Text(
-                                  isRead ? "Read" : "Unread",
+                                  Text(
+                                    formatDate(timestamp),
 
-                                  style: TextStyle(
-                                    color: isRead
-                                        ? const Color(0xFF9CA3AF)
-                                        : const Color(0xFF6D28D9),
-
-                                    fontSize: 10,
-
-                                    fontWeight: FontWeight.w700,
+                                    style: const TextStyle(
+                                      color: Color(0xFF9CA3AF),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+
+                                  const Spacer(),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),

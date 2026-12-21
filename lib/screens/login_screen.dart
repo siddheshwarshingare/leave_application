@@ -9,6 +9,7 @@ import 'package:leave_application/screens/signup_screen.dart';
 import 'package:leave_application/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../machine_api/screen/admin/admin_bottom_nav.dart';
 import '../machine_api/screen/admin/admin_leave_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -223,7 +224,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (role == 'admin') {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const AdminLeaveRequestScreen()),
+          MaterialPageRoute(
+            builder: (_) => const AdminBottomNavBar(currentIndex: 0),
+          ),
         );
       } else {
         Navigator.pushReplacement(

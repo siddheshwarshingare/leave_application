@@ -316,7 +316,7 @@ class _AllEmployeeLeaveDetailsScreenState
       // Android: save directly to the public Downloads folder.
       // Other platforms: use the normal platform save location.
       final savedPath = Platform.isAndroid
-          ? await FileSaver.instance.saveToDownloads(
+          ? await FileSaver.instance.saveFile(
               name: fileName,
               bytes: fileBytes,
               fileExtension: 'xlsx',
@@ -425,7 +425,7 @@ class _AllEmployeeLeaveDetailsScreenState
       // Android: save directly to the public Downloads folder.
       // Other platforms: use the normal platform save location.
       final savedPath = Platform.isAndroid
-          ? await FileSaver.instance.saveToDownloads(
+          ? await FileSaver.instance.saveFile(
               name: fileName,
               bytes: bytes,
               fileExtension: 'pdf',

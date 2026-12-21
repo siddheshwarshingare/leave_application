@@ -2,9 +2,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:intl/intl.dart';
+import 'package:leave_application/constants/app_colors.dart';
 import 'package:leave_application/screens/apply_c_off_screen.dart';
 
 import 'package:leave_application/screens/apply_wfh_screen.dart';
@@ -466,483 +468,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _logoutDialog(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(.12),
-              blurRadius: 30,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 58,
-              width: 58,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(
-                Icons.logout_rounded,
-                color: Color(0xFFDC2626),
-                size: 27,
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-            const Text(
-              "Logout?",
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF172033),
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            const Text(
-              "Are you sure you want to logout from your account?",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-
-            const SizedBox(height: 22),
-
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.pop(context, false);
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF374151),
-                        side: const BorderSide(color: Color(0xFFE5E7EB)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                      ),
-                      child: const Text(
-                        "Cancel",
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context, true);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7C3AED),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                      ),
-                      child: const Text(
-                        "Logout",
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDrawer(BuildContext context) {
-    return Drawer(
-      backgroundColor: const Color(0xFFF8FAFC),
-      width: MediaQuery.of(context).size.width * 0.80,
-
-      child: SafeArea(
-        child: Column(
-          children: [
-            // ======================================================
-            // USER PROFILE HEADER
-            // ======================================================
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF102A56), Color(0xFF173867)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // PROFILE AVATAR
-                  Container(
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                        style: const TextStyle(
-                          color: Color(0xFF7C3AED),
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  // USER DETAILS
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // NAME
-                        Text(
-                          name.isEmpty ? 'Employee' : name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        // ROLE
-                        Text(
-                          role.isEmpty ? 'Employee' : role,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-
-                        const SizedBox(height: 7),
-
-                        // EMAIL
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.email_outlined,
-                              color: Colors.white70,
-                              size: 15,
-                            ),
-
-                            const SizedBox(width: 6),
-
-                            Expanded(
-                              child: Text(
-                                email.isEmpty ? 'No email' : email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ======================================================
-            // DASHBOARD
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.dashboard_outlined,
-              title: 'Dashboard',
-              onTap: () {
-                Navigator.pop(context);
-              },
-            ),
-
-            // ======================================================
-            // PROFILE
-            // ======================================================
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.person_outline_rounded,
-            //   title: 'My Profile',
-            //   onTap: () {
-            //     Navigator.pop(context);
-
-            //     Navigator.push(
-            //       context,
-            //       MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            //     );
-            //   },
-            // ),
-
-            // ======================================================
-            // ATTENDANCE
-            // ======================================================
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.access_time_outlined,
-            //   title: 'Attendance',
-            //   onTap: () {
-            //     Navigator.pop(context);
-            //
-            //     Navigator.push(
-            //       context,
-            //       MaterialPageRoute(
-            //         builder: (_) => const EmployeeAttendanceScreen(),
-            //       ),
-            //     );
-            //   },
-            // ),
-
-            // ======================================================
-            // MY ATTENDANCE
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.history_rounded,
-              title: 'C-OFF History',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CoffHistoryScreen()),
-                );
-                // Navigator.push(
-                //   context,
-                //   MaterialPageRoute(
-                //     builder: (_) => const EmployeeAttendanceScreen(),
-                //   ),
-                // );
-              },
-            ),
-
-            // _drawerItem(
-            //   context,
-            //   icon: Icons.history_rounded,
-            //   title: 'Admin Attendace',
-            //   onTap: () {
-            //     employeeController.fetchEmployees();
-            //     Navigator.pop(context);
-
-            //     Navigator.push(
-            //       context,
-            //       MaterialPageRoute(
-            //         builder: (_) => const AdminAttendanceScreen(),
-            //       ),
-            //     );
-            //   },
-            // ),
-
-            // ======================================================
-            // APPLY LEAVE
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.edit_calendar_outlined,
-              title: 'Apply Leave',
-              onTap: () {
-                Navigator.pop(context);
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ApplyLeaveScreen()),
-                );
-              },
-            ),
-
-            // ======================================================
-            // LEAVE HISTORY
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.event_available_outlined,
-              title: 'My Leaves',
-              onTap: () {
-                Navigator.pop(context);
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LeaveHistoryScreen()),
-                );
-              },
-            ),
-
-            // ======================================================
-            // NOTIFICATIONS
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.notifications_none_rounded,
-              title: 'Notifications',
-              onTap: () async {
-                Navigator.pop(context);
-
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
-                );
-
-                if (mounted) {
-                  setState(() {});
-                }
-              },
-            ),
-
-            const Spacer(),
-
-            // ======================================================
-            // DIVIDER
-            // ======================================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Divider(height: 1, color: Color(0xFFE5E7EB)),
-            ),
-
-            const SizedBox(height: 6),
-
-            // ======================================================
-            // LOGOUT
-            // ======================================================
-            _drawerItem(
-              context,
-              icon: Icons.logout_rounded,
-              title: 'Logout',
-              color: const Color(0xFFDC2626),
-              onTap: () async {
-                Navigator.pop(context);
-
-                bool? shouldLogout = await showDialog<bool>(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (context) {
-                    return _logoutDialog(context);
-                  },
-                );
-
-                if (shouldLogout == true) {
-                  await logout();
-                }
-              },
-            ),
-
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerItem(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    Color color = const Color(0xFF334155),
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      child: ListTile(
-        onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        leading: Icon(icon, size: 21, color: color),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
-        ),
-        trailing: title == 'Dashboard'
-            ? const Icon(
-                Icons.chevron_right_rounded,
-                size: 19,
-                color: Color(0xFF94A3B8),
-              )
-            : null,
-      ),
-    );
-  }
-
-  // ================================================================
-  // REFERENCE UI COLORS
-  // ================================================================
-
-  static const Color _navy = Color(0xFF102A56);
-  static const Color _navyDark = Color(0xFF0B2348);
-  static const Color _orange = Color(0xFFFF6B1A);
-  static const Color _green = Color(0xFF18A96B);
-  static const Color _blue = Color(0xFF2674D9);
-  static const Color _purple = Color(0xFF7546D8);
-  static const Color _textDark = Color(0xFF172033);
-  static const Color _textGrey = Color(0xFF7B8494);
-  static const Color _background = Color(0xFFF8F9FC);
-
   // ================================================================
   // ENQUAD LOGO
   // ================================================================
 
   Widget _enquadLogo() {
-    return Text(
+    return const Text(
       "ENQUAD",
       style: TextStyle(
-        color: _textDark,
-        fontSize: 19,
+        color: Colors.white,
+        fontSize: 18,
         fontWeight: FontWeight.w800,
         letterSpacing: -.3,
       ),
@@ -976,7 +511,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Text(
             initial,
             style: TextStyle(
-              color: _navy,
+              color: AppColors.navy,
               fontSize: size * .40,
               fontWeight: FontWeight.w800,
             ),
@@ -1020,7 +555,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               width: 50,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: _orange.withOpacity(.55), width: 1),
+                border: Border.all(
+                  color: AppColors.orange.withOpacity(.55),
+                  width: 1,
+                ),
               ),
             ),
           ),
@@ -1033,7 +571,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               width: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: _orange.withOpacity(.45), width: 1),
+                border: Border.all(
+                  color: AppColors.orange.withOpacity(.45),
+                  width: 1,
+                ),
               ),
             ),
           ),
@@ -1101,7 +642,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _orange,
+                      color: AppColors.orange,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
                     child: Center(
@@ -1143,8 +684,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 title,
                 style: const TextStyle(
-                  color: _textDark,
-                  fontSize: 13,
+                  color: AppColors.dashboardTextDark,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                   letterSpacing: .2,
                 ),
@@ -1155,7 +696,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  color: _textGrey,
+                  color: AppColors.dashboardTextGrey,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1172,13 +713,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   "View All",
                   style: TextStyle(
-                    color: _orange,
+                    color: AppColors.orange,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_forward_rounded, color: _orange, size: 15),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.orange,
+                  size: 15,
+                ),
               ],
             ),
           ),
@@ -1193,16 +738,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget referenceLeaveCard({
     required String title,
     required String value,
-    // required String subtitle,
     required Color color,
     required IconData icon,
   }) {
     return Expanded(
       child: Container(
-        height: MediaQuery.sizeOf(context).height / 6,
+        height: 102,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFE9ECF2)),
           boxShadow: [
             BoxShadow(
@@ -1215,53 +759,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 0.0, top: 10),
-              child: Container(
-                height: 38,
-                width: 38,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 21),
-              ),
-            ),
-            SizedBox(height: 15),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0.0),
-              child: Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0.0),
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: _textDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-
-            Spacer(),
+            const SizedBox(height: 8),
             Container(
-              height: 5,
+              height: 32,
+              width: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withOpacity(.12),
+                border: Border.all(color: color.withOpacity(.25), width: 1),
+              ),
+              child: Icon(icon, color: color, size: 17),
+            ),
+
+            const SizedBox(height: 6),
+
+            Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+
+            const SizedBox(height: 2),
+
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.dashboardTextDark,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+
+            const Spacer(),
+
+            Container(
+              height: 4,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(15),
-                  bottomRight: Radius.circular(15),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
                 ),
               ),
             ),
@@ -1339,7 +881,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: _textDark,
+                          color: AppColors.dashboardTextDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1352,7 +894,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: _textGrey,
+                          color: AppColors.dashboardTextGrey,
                           fontSize: 9,
                           fontWeight: FontWeight.w500,
                         ),
@@ -1473,7 +1015,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 day,
                                 style: const TextStyle(
-                                  color: _orange,
+                                  color: AppColors.orange,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1481,7 +1023,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 month,
                                 style: const TextStyle(
-                                  color: _orange,
+                                  color: AppColors.orange,
                                   fontSize: 8,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1499,7 +1041,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 holidayName,
                                 style: const TextStyle(
-                                  color: _textDark,
+                                  color: AppColors.dashboardTextDark,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1508,7 +1050,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 weekday,
                                 style: const TextStyle(
-                                  color: _textGrey,
+                                  color: AppColors.dashboardTextGrey,
                                   fontSize: 9,
                                 ),
                               ),
@@ -1518,7 +1060,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                         const Icon(
                           Icons.calendar_month_outlined,
-                          color: _orange,
+                          color: AppColors.orange,
                           size: 18,
                         ),
                       ],
@@ -1545,15 +1087,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // BOTTOM NAVIGATION
   // ================================================================
 
+  void _onTabTapped(int targetIndex, int currentIndex) {
+    if (targetIndex == currentIndex) return;
+
+    Widget targetScreen;
+    switch (targetIndex) {
+      case 0:
+        targetScreen = const DashboardScreen();
+        break;
+      case 1:
+        targetScreen = const LeaveHistoryScreen();
+        break;
+      case 2:
+        targetScreen = const CoffHistoryScreen();
+        break;
+      case 3:
+        targetScreen = const ProfileScreen();
+        break;
+      default:
+        return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => targetScreen,
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 150),
+        reverseTransitionDuration: const Duration(milliseconds: 150),
+      ),
+    );
+  }
+
   Widget _bottomNavigationBar() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          colors: [Color(0xFF102A56), Color(0xFF173867)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(.08),
-            blurRadius: 18,
-            offset: const Offset(0, -5),
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
@@ -1567,54 +1147,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 icon: Icons.home_rounded,
                 label: "Home",
                 selected: true,
-                onTap: () {},
+                onTap: () => _onTabTapped(0, 0),
               ),
 
               _bottomNavItem(
                 icon: Icons.description_outlined,
                 label: "My Leave",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const LeaveHistoryScreen(),
-                    ),
-                  );
-                },
+                onTap: () => _onTabTapped(1, 0),
               ),
 
               _bottomNavItem(
-                icon: Icons.access_time_outlined,
-                label: "Attendance",
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("Attendance feature is under development."),
-                    ),
-                  );
-                  ScaffoldMessenger(
-                    child: const SnackBar(
-                      content: Text("Attendance feature is under development."),
-                    ),
-                  );
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //     builder: (_) => const EmployeeAttendanceScreen(),
-                  //   ),
-                  // );
-                },
+                icon: Icons.history_rounded,
+                label: "C-Off",
+                onTap: () => _onTabTapped(2, 0),
               ),
 
+              // _bottomNavItem(
+              //   icon: Icons.access_time_outlined,
+              //   label: "Attendance",
+              //   onTap: () {
+              //     ScaffoldMessenger.of(context).showSnackBar(
+              //       SnackBar(
+              //         content: Text("Attendance feature is under development."),
+              //       ),
+              //     );
+              //   },
+              // ),
               _bottomNavItem(
                 icon: Icons.person_outline_rounded,
                 label: "Profile",
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  );
-                },
+                onTap: () => _onTabTapped(3, 0),
               ),
             ],
           ),
@@ -1629,7 +1191,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool selected = false,
     required VoidCallback onTap,
   }) {
-    final color = selected ? _orange : const Color(0xFF687284);
+    final color = selected ? AppColors.orange : const Color(0xFF687284);
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -1656,7 +1218,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               height: 2,
               width: selected ? 35 : 0,
               decoration: BoxDecoration(
-                color: _orange,
+                color: AppColors.orange,
                 borderRadius: BorderRadius.circular(5),
               ),
             ),
@@ -1666,484 +1228,462 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _background,
-
-      // ============================================================
-      // DRAWER
-      // ============================================================
-      drawer: _buildDrawer(context),
-
-      // ============================================================
-      // TOP BAR
-      // ============================================================
-      appBar: AppBar(
-        backgroundColor: _background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-
-        leadingWidth: 55,
-
-        leading: Builder(
-          builder: (context) {
-            return IconButton(
-              onPressed: () {
-                Scaffold.of(context).openDrawer();
-              },
-              icon: const Icon(Icons.menu_rounded, color: _textDark, size: 25),
-            );
-          },
-        ),
-
-        title: _enquadLogo(),
-
-        centerTitle: false,
-
-        actions: [
-          // Notification
-          Stack(
-            clipBehavior: Clip.none,
+  Future<bool> _onWillPop(BuildContext context) async {
+    final shouldExit = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (dialogContext) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 34),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const NotificationScreen(),
-                    ),
-                  );
-
-                  if (mounted) {
-                    setState(() {});
-                  }
-                },
-                icon: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: _textDark,
-                  size: 25,
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('notifications')
-                    .where(
-                      'uid',
-                      isEqualTo: FirebaseAuth.instance.currentUser!.uid,
-                    )
-                    .where('isRead', isEqualTo: false)
-                    .snapshots(),
-
-                builder: (context, snapshot) {
-                  final count = snapshot.data?.docs.length ?? 0;
-
-                  if (count == 0) {
-                    return const SizedBox();
-                  }
-
-                  return Positioned(
-                    right: 5,
-                    top: 3,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 17,
-                        minHeight: 17,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          count > 99 ? "99+" : "$count",
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+              const SizedBox(height: 20),
+              Container(
+                height: 58,
+                width: 58,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.exit_to_app_rounded,
+                  color: Color(0xFFDC2626),
+                  size: 27,
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                "Exit App?",
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF172033),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                "Are you sure you want to close the application?",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, false);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF374151),
+                          side: const BorderSide(color: Color(0xFFE5E7EB)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext, true);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        child: const Text(
+                          "Exit",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+        );
+      },
+    );
 
-          const SizedBox(width: 4),
+    return shouldExit == true;
+  }
 
-          _profileAvatar(size: 40),
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldExit = await _onWillPop(context);
+        if (shouldExit) {
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.dashboardBackground,
 
-          const SizedBox(width: 12),
-        ],
-      ),
+        // ============================================================
+        // TOP BAR
+        // ============================================================
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
 
-      // ============================================================
-      // BOTTOM NAVIGATION
-      // ============================================================
-      bottomNavigationBar: _bottomNavigationBar(),
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF102A56), Color(0xFF173867)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+          ),
 
-      // ============================================================
-      // BODY
-      // ============================================================
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: _orange,
+          title: _enquadLogo(),
 
-          onRefresh: () async {
-            await getUserData();
-            await getLeaveData();
-          },
+          centerTitle: true,
 
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 25),
-
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          actions: [
+            // Notification
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                // ==================================================
-                // WELCOME
-                // ==================================================
-                _welcomeCard(),
-
-                const SizedBox(height: 23),
-
-                // ==================================================
-                // LEAVE BALANCE
-                // ==================================================
-                _sectionHeader(
-                  title: "Leave Balance",
-                  subtitle: "Your current leave overview",
-                  onViewAll: () {
-                    // Navigator.push(
-                    //   context,
-                    //   MaterialPageRoute(
-                    //     builder: (_) => const CoffHistoryScreen(),
-                    //   ),
-                    // );
-                    Navigator.push(
+                IconButton(
+                  onPressed: () async {
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const LeaveHistoryScreen(),
+                        builder: (_) => const NotificationScreen(),
+                      ),
+                    );
+
+                    if (mounted) {
+                      setState(() {});
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: Colors.white,
+                    size: 25,
+                  ),
+                ),
+
+                StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('notifications')
+                      .where(
+                        'uid',
+                        isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+                      )
+                      .where('isRead', isEqualTo: false)
+                      .snapshots(),
+
+                  builder: (context, snapshot) {
+                    final count = snapshot.data?.docs.length ?? 0;
+
+                    if (count == 0) {
+                      return const SizedBox();
+                    }
+
+                    return Positioned(
+                      right: 5,
+                      top: 3,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 17,
+                          minHeight: 17,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            count > 99 ? "99+" : "$count",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
                     );
                   },
                 ),
+              ],
+            ),
 
-                const SizedBox(height: 13),
+            const SizedBox(width: 12),
+          ],
+        ),
 
-                Row(
-                  children: [
-                    referenceLeaveCard(
-                      title: "CL Leave",
-                      value: clLeave.toString(),
-                      // subtitle: "Casual Leave",
-                      color: _green,
-                      icon: Icons.event_available_rounded,
-                    ),
+        // ============================================================
+        // BOTTOM NAVIGATION
+        // ============================================================
+        bottomNavigationBar: _bottomNavigationBar(),
 
-                    const SizedBox(width: 5),
+        // ============================================================
+        // BODY
+        // ============================================================
+        body: SafeArea(
+          child: RefreshIndicator(
+            color: AppColors.orange,
 
-                    referenceLeaveCard(
-                      title: "SL Leave",
-                      value: slLeave.toString(),
-                      // subtitle: "Sick Leave",
-                      color: _blue,
-                      icon: Icons.medical_services_rounded,
-                    ),
-                    const SizedBox(width: 5),
-                    if (double.tryParse(coffCl.toString()) != null &&
-                        double.parse(coffCl.toString()) > 0)
+            onRefresh: () async {
+              await getUserData();
+              await getLeaveData();
+            },
+
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 25),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ==================================================
+                  // WELCOME
+                  // ==================================================
+                  _welcomeCard(),
+
+                  const SizedBox(height: 23),
+
+                  // ==================================================
+                  // LEAVE BALANCE
+                  // ==================================================
+                  _sectionHeader(
+                    title: "Leave Balance",
+                    subtitle: "Your current leave overview",
+                    onViewAll: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LeaveHistoryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 13),
+
+                  Row(
+                    children: [
                       referenceLeaveCard(
-                        title: "C-Off",
-                        value: coffCl.toString(),
-                        color: _orange.withValues(alpha: 0.7),
+                        title: "CL Leave",
+                        value: clLeave.toString(),
+                        color: AppColors.green,
+                        icon: Icons.event_available_rounded,
+                      ),
+
+                      const SizedBox(width: 5),
+
+                      referenceLeaveCard(
+                        title: "SL Leave",
+                        value: slLeave.toString(),
+                        color: AppColors.blue,
                         icon: Icons.medical_services_rounded,
                       ),
-                    const SizedBox(width: 5),
+                      const SizedBox(width: 5),
+                      if (double.tryParse(coffCl.toString()) != null &&
+                          double.parse(coffCl.toString()) > 0)
+                        referenceLeaveCard(
+                          title: "C-Off",
+                          value: coffCl.toString(),
+                          color: AppColors.orange.withValues(alpha: 0.7),
+                          icon: Icons.event_repeat_rounded,
+                        ),
+                      const SizedBox(width: 5),
 
-                    referenceLeaveCard(
-                      title: "Remaining",
-                      value: remainingLeave.toString(),
-                      // subtitle: "Leaves Left",
-                      color: _purple,
-                      icon: Icons.star_rounded,
-                    ),
-                  ],
-                ),
+                      referenceLeaveCard(
+                        title: "Remaining",
+                        value: remainingLeave.toString(),
+                        color: AppColors.purple,
+                        icon: Icons.stars_rounded,
+                      ),
+                    ],
+                  ),
 
-                const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                // ==================================================
-                // QUICK ACTIONS
-                // ==================================================
-                _sectionHeader(
-                  title: "Quick Actions",
-                  subtitle: "Manage your attendance and leaves",
-                ),
+                  // ==================================================
+                  // QUICK ACTIONS
+                  // ==================================================
+                  _sectionHeader(
+                    title: "Quick Actions",
+                    subtitle: "Manage your attendance and leaves",
+                  ),
 
-                const SizedBox(height: 13),
+                  const SizedBox(height: 13),
 
-                Row(
-                  children: [
-                    _referenceActionCard(
-                      title: "Apply Leave",
-                      subtitle: "Submit a new request",
-                      icon: Icons.edit_calendar_rounded,
-                      color: _green,
+                  Row(
+                    children: [
+                      _referenceActionCard(
+                        title: "Apply Leave",
+                        subtitle: "Submit a new request",
+                        icon: Icons.edit_calendar_rounded,
+                        color: AppColors.green,
 
-                      // KEEPING YOUR EXISTING LOGIC
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ApplyLeaveScreen(),
-                          ),
-                        );
-                      },
-                    ),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ApplyLeaveScreen(),
+                            ),
+                          );
+                        },
+                      ),
 
-                    const SizedBox(width: 10),
+                      const SizedBox(width: 10),
 
-                    _referenceActionCard(
-                      title: "C-Off",
-                      subtitle: "Submit a new request Track leave status",
-                      icon: Icons.description_rounded,
-                      color: _blue,
+                      _referenceActionCard(
+                        title: "C-Off",
+                        subtitle: "Submit a new request Track leave status",
+                        icon: Icons.description_rounded,
+                        color: AppColors.blue,
 
-                      // KEEPING YOUR EXISTING LOGIC
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ApplyCOffScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                // Row(
-                //   children: [
-                //     _referenceActionCard(
-                //       title: "WFH & C-Off",
-                //       subtitle: "Track leave status",
-                //       icon: Icons.description_rounded,
-                //       color: _blue,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ApplyCOffScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
 
-                //       // KEEPING YOUR EXISTING LOGIC
-                //       onTap: () {
-                //         Navigator.push(
-                //           context,
-                //           MaterialPageRoute(
-                //             builder: (_) => const ApplyWFHScreen(),
-                //           ),
-                //         );
-                //       },
-                //     ),
-                //   ],
-                // ),
-                const SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
-                Row(
-                  children: [
-                    _referenceActionCard(
-                      title: "WFH",
-                      subtitle: "Apply WFH leave status",
-                      icon: Icons.description_rounded,
-                      color: _blue,
+                  Row(
+                    children: [
+                      _referenceActionCard(
+                        title: "WFH",
+                        subtitle: "Apply WFH leave status",
+                        icon: Icons.description_rounded,
+                        color: AppColors.blue,
 
-                      // KEEPING YOUR EXISTING LOGIC
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ApplyWFHScreen(),
-                          ),
-                        );
-                      },
-                    ),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ApplyWFHScreen(),
+                            ),
+                          );
+                        },
+                      ),
 
-                    // _referenceActionCard(
-                    //   title: "Attendance",
-                    //   subtitle: "Punch In / Out",
-                    //   icon: Icons.access_time_filled_rounded,
-                    //   color: _purple,
+                      const SizedBox(width: 10),
 
-                    //   // KEEPING YOUR EXISTING LOGIC
-                    //   onTap: () {
-                    //     ScaffoldMessenger.of(context).showSnackBar(
-                    //       SnackBar(
-                    //         content: const Row(
-                    //           children: [
-                    //             Icon(
-                    //               Icons.info_outline_rounded,
-                    //               color: Colors.white,
-                    //             ),
-                    //             SizedBox(width: 10),
-                    //             Expanded(
-                    //               child: Text(
-                    //                 "Attendance feature is coming soon.",
-                    //                 style: TextStyle(
-                    //                   fontWeight: FontWeight.w600,
-                    //                 ),
-                    //               ),
-                    //             ),
-                    //           ],
-                    //         ),
-                    //         behavior: SnackBarBehavior.floating,
-                    //         margin: const EdgeInsets.all(16),
-                    //         duration: const Duration(seconds: 2),
-                    //         shape: RoundedRectangleBorder(
-                    //           borderRadius: BorderRadius.circular(14),
-                    //         ),
-                    //       ),
-                    //     );
-                    //   },
-                    // ),
-                    const SizedBox(width: 10),
+                      _referenceActionCard(
+                        title: "My Attendance",
+                        subtitle: "View attendance history",
+                        icon: Icons.history_rounded,
+                        color: AppColors.orange,
 
-                    _referenceActionCard(
-                      title: "My Attendance",
-                      subtitle: "View attendance history",
-                      icon: Icons.history_rounded,
-                      color: _orange,
-
-                      // KEEPING YOUR EXISTING LOGIC
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Row(
-                              children: [
-                                Icon(
-                                  Icons.info_outline_rounded,
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    "Attendance history is coming soon.",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      "Attendance history is coming soon.",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              behavior: SnackBarBehavior.floating,
+                              margin: const EdgeInsets.all(16),
+                              duration: const Duration(seconds: 2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
-                            behavior: SnackBarBehavior.floating,
-                            margin: const EdgeInsets.all(16),
-                            duration: const Duration(seconds: 2),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                // ==================================================
-                // UPCOMING HOLIDAYS
-                // ==================================================
-                _sectionHeader(
-                  title: "Upcoming Holidays",
-                  subtitle: "",
-                  onViewAll: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HolidayListScreen(),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+                    ],
+                  ),
 
-                const SizedBox(height: 10),
+                  const SizedBox(height: 24),
 
-                _holidaysSection(),
+                  // ==================================================
+                  // UPCOMING HOLIDAYS
+                  // ==================================================
+                  _sectionHeader(
+                    title: "Upcoming Holidays",
+                    subtitle: "",
+                    onViewAll: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => HolidayListScreen(),
+                        ),
+                      );
+                    },
+                  ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 10),
 
-                // ==================================================
-                // BOTTOM PROMO CARD
-                // ==================================================
-                // Container(
-                //   width: double.infinity,
-                //   height: 116,
-                //   padding: const EdgeInsets.all(18),
-                //   decoration: BoxDecoration(
-                //     gradient: const LinearGradient(
-                //       colors: [Color(0xFF102A56), Color(0xFF173867)],
-                //       begin: Alignment.topLeft,
-                //       end: Alignment.bottomRight,
-                //     ),
-                //     borderRadius: BorderRadius.circular(16),
-                //   ),
-                //   child: Row(
-                //     children: [
-                //       Expanded(
-                //         child: Column(
-                //           crossAxisAlignment: CrossAxisAlignment.start,
-                //           mainAxisAlignment: MainAxisAlignment.center,
-                //           children: [
-                //             const Text(
-                //               "Stay organized,",
-                //               style: TextStyle(
-                //                 color: Colors.white,
-                //                 fontSize: 17,
-                //                 fontWeight: FontWeight.w800,
-                //               ),
-                //             ),
+                  _holidaysSection(),
 
-                //             const Text(
-                //               "stay ahead!",
-                //               style: TextStyle(
-                //                 color: _orange,
-                //                 fontSize: 17,
-                //                 fontWeight: FontWeight.w800,
-                //               ),
-                //             ),
-
-                //             const SizedBox(height: 5),
-
-                //             const Text(
-                //               "Apply leaves, track attendance\n"
-                //               "and manage your work life.",
-                //               style: TextStyle(
-                //                 color: Colors.white70,
-                //                 fontSize: 9,
-                //                 height: 1.4,
-                //               ),
-                //             ),
-                //           ],
-                //         ),
-                //       ),
-
-                //       Container(
-                //         height: 68,
-                //         width: 68,
-                //         decoration: BoxDecoration(
-                //           color: Colors.white.withOpacity(.08),
-                //           borderRadius: BorderRadius.circular(14),
-                //         ),
-                //         child: const Icon(
-                //           Icons.calendar_month_rounded,
-                //           color: Colors.white,
-                //           size: 42,
-                //         ),
-                //       ),
-                //     ],
-                //   ),
-                // ),
-              ],
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),

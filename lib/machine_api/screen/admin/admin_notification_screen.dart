@@ -95,7 +95,6 @@ class _AdminNotificationScreenState extends State<AdminNotificationScreen> {
                   // ==================================================
                   // HANDLE
                   // ==================================================
-
                   Center(
                     child: Container(
                       width: 45,
@@ -313,13 +312,36 @@ class _AdminNotificationScreenState extends State<AdminNotificationScreen> {
       backgroundColor: const Color(0xFFF7F8FC),
 
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 19,
+            color: Colors.white,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           "Admin Notifications",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF17133A),
-        elevation: 0,
       ),
 
       body: StreamBuilder<QuerySnapshot>(
@@ -389,7 +411,6 @@ class _AdminNotificationScreenState extends State<AdminNotificationScreen> {
               // ========================================================
               // NOTIFICATION SUMMARY
               // ========================================================
-
               if (unreadCount > 0)
                 Container(
                   width: double.infinity,

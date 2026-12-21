@@ -158,61 +158,66 @@ class _AllEmployeeLeaveDetailsScreenState
                             borderRadius: BorderRadius.circular(15),
                             border: Border.all(color: const Color(0xFFE8EDF4)),
                           ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 15,
-                              vertical: 8,
-                            ),
-                            leading: CircleAvatar(
-                              radius: 23,
-                              backgroundColor: const Color(0xFFEAF0FA),
-                              child: Text(
-                                employeeName.isNotEmpty
-                                    ? employeeName[0].toUpperCase()
-                                    : '?',
-                                style: const TextStyle(
-                                  color: adminPrimary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 17,
-                                ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(15),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 15,
+                                vertical: 8,
                               ),
-                            ),
-                            title: Text(
-                              employeeName,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF172033),
-                              ),
-                            ),
-                            subtitle: email.isNotEmpty
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Text(
-                                      email,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                            trailing: const Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 16,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => EmployeeLeaveHistoryScreen(
-                                    employeeId: employee.id,
-                                    employeeName: employeeName,
+                              leading: CircleAvatar(
+                                radius: 23,
+                                backgroundColor: const Color(0xFFEAF0FA),
+                                child: Text(
+                                  employeeName.isNotEmpty
+                                      ? employeeName[0].toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    color: adminPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
                                   ),
                                 ),
-                              );
-                            },
+                              ),
+                              title: Text(
+                                employeeName,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF172033),
+                                ),
+                              ),
+                              subtitle: email.isNotEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Text(
+                                        email,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 16,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => EmployeeLeaveHistoryScreen(
+                                      employeeId: employee.id,
+                                      employeeName: employeeName,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         );
                       },

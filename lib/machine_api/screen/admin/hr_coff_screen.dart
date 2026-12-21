@@ -3,6 +3,14 @@ import 'package:emailjs/emailjs.dart' as emailjs;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/app_drawer.dart';
+import 'admin_bottom_nav.dart';
+import 'admin_calendar_screen.dart';
+import 'admin_leave_screen.dart';
+import 'admin_leave_screen_pend_request.dart';
+import 'admin_notification_screen.dart';
+import 'wfh_request_screen.dart';
+
 class HRCOffScreen extends StatefulWidget {
   const HRCOffScreen({super.key});
 
@@ -10,8 +18,25 @@ class HRCOffScreen extends StatefulWidget {
   State<HRCOffScreen> createState() => _HRCOffScreenState();
 }
 
-class _HRCOffScreenState extends State<HRCOffScreen> {
+class _HRCOffScreenState extends State<HRCOffScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
   bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   // ==========================================================
   // FORMAT DATE
@@ -630,17 +655,17 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE7E7ED)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2D9F3), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.035),
-            blurRadius: 7,
-            offset: const Offset(0, 2),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -653,15 +678,16 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
           Row(
             children: [
               Container(
-                height: 44,
-                width: 44,
+                height: 46,
+                width: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F0FF),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFF0E9FF),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
-                  Icons.person_outline,
-                  color: Color(0xFF6C2BD9),
+                  Icons.person_rounded,
+                  color: Color(0xFF6D28D9),
+                  size: 24,
                 ),
               ),
 
@@ -674,8 +700,9 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                     Text(
                       employeeName,
                       style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17133A),
                       ),
                     ),
 
@@ -686,7 +713,7 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                           employeeEmail,
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF888888),
+                            color: Color(0xFF8A8FA3),
                           ),
                         ),
                       ),
@@ -695,20 +722,25 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
               ),
 
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.10),
+                  color: statusColor == Colors.green
+                      ? const Color(0xFFDCFCE7)
+                      : statusColor == Colors.red
+                      ? const Color(0xFFFEE2E2)
+                      : const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   status,
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: statusColor == Colors.green
+                        ? const Color(0xFF15803D)
+                        : statusColor == Colors.red
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFD97706),
                   ),
                 ),
               ),
@@ -723,19 +755,11 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
           Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F8FC),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFF8F7FC),
+              borderRadius: BorderRadius.circular(15),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  size: 21,
-                  color: Color(0xFF6C2BD9),
-                ),
-
-                const SizedBox(width: 10),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -744,15 +768,17 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                         "Worked Date",
                         style: TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF888888),
+                          color: Color(0xFF8A8FA3),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         formatDate(workedDate),
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
+                          color: Color(0xFF374151),
                         ),
                       ),
                     ],
@@ -764,15 +790,19 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                   children: [
                     const Text(
                       "C-Off",
-                      style: TextStyle(fontSize: 10, color: Color(0xFF888888)),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF8A8FA3),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       "$coffDays Day",
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF6C2BD9),
+                        color: Color(0xFF6D28D9),
                       ),
                     ),
                   ],
@@ -786,23 +816,16 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
           // ====================================================
           // DAY TYPE
           // ====================================================
-          Row(
-            children: [
-              const Icon(
-                Icons.event_available_outlined,
-                size: 17,
-                color: Colors.green,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              dayType,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF16A34A),
               ),
-              const SizedBox(width: 7),
-              Text(
-                dayType,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.green,
-                ),
-              ),
-            ],
+            ),
           ),
 
           // ====================================================
@@ -811,23 +834,22 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
           if (reason.isNotEmpty) ...[
             const SizedBox(height: 12),
 
-            const Text(
-              "Reason",
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF777777),
-              ),
-            ),
-
-            const SizedBox(height: 4),
-
-            Text(
-              reason,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF444444),
-                height: 1.4,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Reason",
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8A8FA3),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  _ExpandableReasonText(reason: reason),
+                ],
               ),
             ),
           ],
@@ -836,7 +858,7 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
           // ACTIONS
           // ====================================================
           if (status == "Pending") ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 15),
 
             Row(
               children: [
@@ -847,13 +869,17 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                         : () {
                             rejectCOff(requestId, data);
                           },
-                    icon: const Icon(Icons.close, size: 18),
-                    label: const Text("Reject"),
+                    icon: const Icon(Icons.close, size: 16),
+                    label: const Text(
+                      "Reject",
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                       side: const BorderSide(color: Colors.red),
+                      minimumSize: const Size(0, 36),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                     ),
                   ),
@@ -868,14 +894,18 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
                         : () {
                             approveCOff(requestId, data);
                           },
-                    icon: const Icon(Icons.check, size: 18),
-                    label: const Text("Approve"),
+                    icon: const Icon(Icons.check, size: 16),
+                    label: const Text(
+                      "Approve",
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
                       foregroundColor: Colors.white,
                       elevation: 0,
+                      minimumSize: const Size(0, 36),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                     ),
                   ),
@@ -951,86 +981,272 @@ class _HRCOffScreenState extends State<HRCOffScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7FB),
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF202020),
-          centerTitle: true,
-          title: const Text(
-            "C-Off Requests",
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    Color activeTabColor;
+    if (_tabController.index == 0) {
+      activeTabColor = const Color(0xFFD97706); // Pending
+    } else if (_tabController.index == 1) {
+      activeTabColor = const Color(0xFF15803D); // Approved
+    } else {
+      activeTabColor = const Color(0xFFDC2626); // Rejected
+    }
+
+    return Scaffold(
+      bottomNavigationBar: const AdminBottomNavBar(currentIndex: 2),
+      backgroundColor: const Color(0xFFF7F7FB),
+      drawer: const AppDrawer(),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              Scaffold.of(context).openDrawer();
+            },
           ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(54),
-            child: Container(
-              color: Colors.white,
-              alignment: Alignment.center,
-              child: TabBar(
-                indicatorColor: const Color(0xFF6C2BD9),
-                indicatorWeight: 3,
-                indicatorSize: TabBarIndicatorSize.label,
-                labelColor: const Color(0xFF6C2BD9),
-                unselectedLabelColor: const Color(0xFF888888),
-                labelStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        actions: [
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('notifications')
+                .where('role', isEqualTo: 'admin')
+                .where('isRead', isEqualTo: false)
+                .snapshots(),
+
+            builder: (context, snapshot) {
+              int count = snapshot.data?.docs.length ?? 0;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    IconButton(
+                      tooltip: "Notifications",
+                      icon: Container(
+                        width: 35,
+                        height: 35,
+
+                        child: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: Color(0xFFFFFFFF),
+                          size: 25,
+                        ),
+                      ),
+
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminNotificationScreen(),
+                          ),
+                        );
+
+                        setState(() {});
+                      },
+                    ),
+
+                    if (count > 0)
+                      Positioned(
+                        right: 2,
+                        top: 0,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 18,
+                            minHeight: 18,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Text(
+                            count > 99 ? "99+" : count.toString(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+              );
+            },
+          ),
+        ],
+        title: const Text(
+          "C-Off Requests",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(54),
+          child: Container(
+            color: Colors.white,
+            alignment: Alignment.center,
+            child: TabBar(
+              controller: _tabController,
+              indicatorColor: activeTabColor,
+              indicatorWeight: 3,
+              indicatorSize: TabBarIndicatorSize.label,
+              labelColor: activeTabColor,
+              unselectedLabelColor: const Color(0xFF888888),
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              tabs: const [
+                Tab(text: 'Pending'),
+                Tab(text: 'Approved'),
+                Tab(text: 'Rejected'),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('coff_requests')
+              .orderBy('createdAt', descending: true)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: Color(0xFF6C2BD9)),
+              );
+            }
+
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    "Unable to load C-Off requests.\n\n${snapshot.error}",
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ),
-                tabs: const [
-                  Tab(text: 'Pending'),
-                  Tab(text: 'Approved'),
-                  Tab(text: 'Rejected'),
+              );
+            }
+
+            final docs = snapshot.data?.docs ?? [];
+
+            return TabBarView(
+              controller: _tabController,
+              children: [
+                _buildStatusList(docs, 'Pending'),
+                _buildStatusList(docs, 'Approved'),
+                _buildStatusList(docs, 'Rejected'),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpandableReasonText extends StatefulWidget {
+  final String reason;
+  const _ExpandableReasonText({required this.reason});
+
+  @override
+  State<_ExpandableReasonText> createState() => _ExpandableReasonTextState();
+}
+
+class _ExpandableReasonTextState extends State<_ExpandableReasonText> {
+  bool isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text = widget.reason.trim();
+    if (text.isEmpty) {
+      return const Text(
+        "-",
+        style: TextStyle(
+          color: Color(0xFF374151),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
+
+    final bool isLong = text.length > 50;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          maxLines: isExpanded ? null : 2,
+          overflow: isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF374151),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (isLong)
+          InkWell(
+            onTap: () {
+              setState(() {
+                isExpanded = !isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isExpanded ? "Show Less" : "Read More",
+                    style: const TextStyle(
+                      color: Color(0xFF6D28D9),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 14,
+                    color: Color(0xFF6D28D9),
+                  ),
                 ],
               ),
             ),
           ),
-        ),
-        body: SafeArea(
-          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('coff_requests')
-                .orderBy('createdAt', descending: true)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF6C2BD9)),
-                );
-              }
-
-              if (snapshot.hasError) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      "Unable to load C-Off requests.\n\n${snapshot.error}",
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  ),
-                );
-              }
-
-              final docs = snapshot.data?.docs ?? [];
-
-              return TabBarView(
-                children: [
-                  _buildStatusList(docs, 'Pending'),
-                  _buildStatusList(docs, 'Approved'),
-                  _buildStatusList(docs, 'Rejected'),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

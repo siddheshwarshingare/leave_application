@@ -188,9 +188,10 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   Future<void> _openToAdminSelector() async {
     final Set<String> initialSelection = Set<String>.from(selectedToEmails);
 
-    final Set<String>? result = await showDialog<Set<String>>(
+    final Set<String>? result = await showModalBottomSheet<Set<String>>(
       context: context,
-      barrierDismissible: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) {
         return ToAdminSelectionDialog(
           admins: admins,
@@ -460,9 +461,10 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   Future<void> _openCcEmployeeSelector() async {
     final Set<String> initialSelection = Set<String>.from(selectedCcEmails);
 
-    final Set<String>? result = await showDialog<Set<String>>(
+    final Set<String>? result = await showModalBottomSheet<Set<String>>(
       context: context,
-      barrierDismissible: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) {
         return CcEmployeeSelectionDialog(
           employees: employees,
@@ -1435,8 +1437,8 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                 ? halfDaySession ?? ""
                 : "",
             'from_date': formatSelectedLeaveDates(),
-            //'from_date': _formatDate(selectedDates.toList().toString()),
 
+            //'from_date': _formatDate(selectedDates.toList().toString()),
             'to_date': _formatDate(selectedDates.last),
 
             'days': _formatLeaveDays(requestedDays),
@@ -1588,7 +1590,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -1713,12 +1715,37 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       backgroundColor: const Color(0xFFF7F8FC),
 
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 19,
+            color: Colors.white,
+          ),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         title: const Text(
           "Apply Leave",
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.5,
+          ),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
       ),
 
       body: Padding(
@@ -2021,17 +2048,6 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                       color: Color(0xFF9CA3AF),
                       fontSize: 13,
                     ),
-                    prefixIcon: Padding(
-                      padding: EdgeInsets.only(left: 14, right: 8, top: 14),
-                      child: Icon(
-                        Icons.notes_rounded,
-                        color: Color(0xFF6D28D9),
-                      ),
-                    ),
-                    prefixIconConstraints: BoxConstraints(
-                      minWidth: 45,
-                      minHeight: 45,
-                    ),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.all(16),
                   ),
@@ -2183,18 +2199,33 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
               // ====================================================
               // SUBMIT BUTTON
               // ====================================================
-              SizedBox(
+              Container(
                 width: double.infinity,
-                height: 56,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF102A56), Color(0xFF173867)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF102A56).withOpacity(0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
                 child: ElevatedButton(
                   onPressed: loading ? null : submitLeave,
-
                   style: ElevatedButton.styleFrom(
-                    elevation: 0,
-                    backgroundColor: const Color(0xFF6D28D9),
-                    disabledBackgroundColor: const Color(0xFFB8A5E8),
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
 
@@ -2473,94 +2504,133 @@ class _CcEmployeeSelectionDialogState extends State<CcEmployeeSelectionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-
-      title: Row(
-        children: [
-          const Expanded(
-            child: Text(
-              "Select CC Employees",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0E9FF),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              "${selectedEmails.length}/${widget.maxSelection}",
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF6D28D9),
-              ),
-            ),
-          ),
-        ],
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.75,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-
-      content: SizedBox(
-        width: double.maxFinite,
-        height: 480,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: Column(
           children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // ==============================================
+            // TITLE
+            // ==============================================
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      "Select CC Employees",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF172033),
+                      ),
+                    ),
+                  ),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      "${selectedEmails.length}/${widget.maxSelection}",
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF102A56),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
             // ==============================================
             // SEARCH
             // ==============================================
-            TextField(
-              controller: searchController,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: "Search employee name or email",
-                prefixIcon: const Icon(Icons.search_rounded),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: TextField(
+                controller: searchController,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: "Search employee name or email",
+                  prefixIcon: const Icon(Icons.search_rounded),
 
-                suffixIcon: searchController.text.isNotEmpty
-                    ? IconButton(
-                        onPressed: _clearSearch,
-                        icon: const Icon(Icons.clear_rounded),
-                      )
-                    : null,
+                  suffixIcon: searchController.text.isNotEmpty
+                      ? IconButton(
+                          onPressed: _clearSearch,
+                          icon: const Icon(Icons.clear_rounded),
+                        )
+                      : null,
 
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
 
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
 
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF6D28D9),
-                    width: 1.5,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                  ),
+
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF102A56),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             // ==============================================
             // SELECTED COUNT INFO
             // ==============================================
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                selectedEmails.isEmpty
-                    ? "No employees selected"
-                    : "${selectedEmails.length} employee(s) selected",
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF64748B),
-                  fontWeight: FontWeight.w500,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  selectedEmails.isEmpty
+                      ? "No employees selected"
+                      : "${selectedEmails.length} employee(s) selected",
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
@@ -2593,12 +2663,13 @@ class _CcEmployeeSelectionDialogState extends State<CcEmployeeSelectionDialog> {
                       ),
                     )
                   : ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
 
                       itemCount: filteredEmployees.length,
 
-                      separatorBuilder: (_, __) {
+                      separatorBuilder: (_, _) {
                         return const Divider(height: 1);
                       },
 
@@ -2622,7 +2693,7 @@ class _CcEmployeeSelectionDialogState extends State<CcEmployeeSelectionDialog> {
 
                           value: selected,
 
-                          activeColor: const Color(0xFF6D28D9),
+                          activeColor: const Color(0xFF102A56),
 
                           checkColor: Colors.white,
 
@@ -2655,35 +2726,70 @@ class _CcEmployeeSelectionDialogState extends State<CcEmployeeSelectionDialog> {
                       },
                     ),
             ),
+
+            // ==============================================
+            // ACTIONS
+            // ==============================================
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: _cancel,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: const Text(
+                        "Cancel",
+                        style: TextStyle(
+                          color: Color(0xFF64748B),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF102A56), Color(0xFF173867)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ElevatedButton(
+                        onPressed: _done,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          "Done",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
-
-      actions: [
-        TextButton(
-          onPressed: _cancel,
-          child: const Text(
-            "Cancel",
-            style: TextStyle(color: Color(0xFF64748B)),
-          ),
-        ),
-
-        ElevatedButton(
-          onPressed: _done,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF6D28D9),
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: const Text(
-            "Done",
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
     );
   }
 }

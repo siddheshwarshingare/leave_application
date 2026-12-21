@@ -2,6 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../widgets/app_drawer.dart';
+import 'admin_bottom_nav.dart';
+import 'admin_notification_screen.dart';
+
 class AdminCalendarScreen extends StatefulWidget {
   const AdminCalendarScreen({super.key});
 
@@ -542,32 +546,114 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdminBottomNavBar(currentIndex: 4),
       backgroundColor: const Color(0xFFF7F8FC),
-
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-
+        backgroundColor: Colors.transparent,
         elevation: 0,
-
-        surfaceTintColor: Colors.white,
-
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF17133A)),
-
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-
-        title: const Text(
-          "Leave Calendar",
-
-          style: TextStyle(
-            color: Color(0xFF17133A),
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        title: const Text(
+          "Leave Calendar",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('notifications')
+                .where('role', isEqualTo: 'admin')
+                .where('isRead', isEqualTo: false)
+                .snapshots(),
+
+            builder: (context, snapshot) {
+              int count = snapshot.data?.docs.length ?? 0;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    IconButton(
+                      tooltip: "Notifications",
+                      icon: Container(
+                        width: 35,
+                        height: 35,
+
+                        child: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: Color(0xFFFFFFFF),
+                          size: 25,
+                        ),
+                      ),
+
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminNotificationScreen(),
+                          ),
+                        );
+
+                        setState(() {});
+                      },
+                    ),
+
+                    if (count > 0)
+                      Positioned(
+                        right: 2,
+                        top: 0,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 18,
+                            minHeight: 18,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Text(
+                            count > 99 ? "99+" : count.toString(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
       ),
 
       body: StreamBuilder<QuerySnapshot>(
@@ -607,7 +693,7 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
 
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 25),
 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

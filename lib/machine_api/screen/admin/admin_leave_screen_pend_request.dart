@@ -10,19 +10,20 @@ import 'package:leave_application/machine_api/screen/admin/all_employee_leave_de
 import 'package:leave_application/machine_api/screen/admin/assign_wfh_screen.dart';
 import 'package:leave_application/screens/admin_attedance_screen.dart';
 
-import 'package:leave_application/screens/hr_coff_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/hr_coff_screen.dart';
 import 'package:leave_application/screens/leave_history_screen.dart';
 import 'package:leave_application/screens/login_screen.dart';
 import 'package:leave_application/screens/profile_screen.dart';
 import 'package:leave_application/screens/signup_screen.dart';
-import 'package:leave_application/screens/weekly_off_screen.dart';
-import 'package:leave_application/screens/wfh_request_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/weekly_off_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/wfh_request_screen.dart';
 import 'package:leave_application/services/email_service.dart';
 import 'package:leave_application/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import 'admin_attendance_screen.dart';
+import 'admin_bottom_nav.dart';
 import 'admin_calendar_screen.dart';
 import 'admin_notification_screen.dart';
 
@@ -402,173 +403,95 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
   void openAddHolidayDialog() {
     showDialog(
       context: context,
-      builder: (context) => const AddHolidayDialog(),
+      builder: (context) => const AddHolidayBottomSheet(),
     );
   }
 
   Widget _buildDrawer(BuildContext context) {
-    const navy = Color(0xFF1D365F);
-    const blue = Color(0xFF24518A);
-    const bg = Color(0xFFF3F6FB);
-
     return Drawer(
       width: MediaQuery.of(context).size.width * 0.82,
-      backgroundColor: bg,
+      backgroundColor: const Color(0xFFF7F8FC),
       elevation: 8,
       child: SafeArea(
         child: Column(
           children: [
-            // HEADER
+            // HEADER WITH GRADIENT
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: const BoxDecoration(color: navy),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF102A56), Color(0xFF173867)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.13),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.verified_user_outlined,
-                          color: Colors.white,
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Enquad Leave',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'ADMIN PANEL',
-                              style: TextStyle(
-                                color: Color(0xFFD5DFEF),
-                                fontSize: 8,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF294B85),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'ADMIN',
-                          style: TextStyle(
-                            color: Color(0xFF5B9BFF),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.admin_panel_settings_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
-
-                  const SizedBox(height: 10),
-
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.5),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Admin Portal',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          color: Colors.white,
-                          size: 21,
+                        SizedBox(height: 2),
+                        Text(
+                          'Management & Tools',
+                          style: TextStyle(color: Colors.white70, fontSize: 11),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Administrator',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Manage your team',
-                            style: TextStyle(
-                              color: Color(0xFFD5DFEF),
-                              fontSize: 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
 
-            // MENU
+            const SizedBox(height: 12),
+
+            // MENU ITEMS (Non-bottom-nav options)
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 children: [
-                  _drawerSectionTitle('LEAVE MANAGEMENT'),
-
-                  // LEAVE MANAGEMENT CARD
+                  _drawerSectionTitle('MANAGEMENT TOOLS'),
+                  const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 6,
-                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFE2D9F3),
+                        width: 1.2,
+                      ),
                     ),
                     child: Column(
                       children: [
                         _drawerItem(
                           context,
-                          icon: Icons.history_rounded,
-                          title: 'C-OFF',
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const HRCOffScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        _drawerItem(
-                          context,
-                          icon: Icons.person_add_alt_1_outlined,
+                          icon: Icons.person_add_alt_1_rounded,
                           title: 'Create Account',
                           onTap: () {
                             Navigator.pop(context);
@@ -580,37 +503,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                             );
                           },
                         ),
-
-                        _drawerItem(
-                          context,
-                          icon: Icons.access_time_rounded,
-                          title: 'Leave History',
-                          // active: true,
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AdminLeaveScreen(),
-                              ),
-                            );
-                          },
-                        ),
-
-                        // _drawerItem(
-                        //   context,
-                        //   icon: Icons.home_work_outlined,
-                        //   title: 'Assign WFH',
-                        //   onTap: () {
-                        //     Navigator.pop(context);
-                        //     Navigator.push(
-                        //       context,
-                        //       MaterialPageRoute(
-                        //         builder: (_) => const AssignWFHScreen(),
-                        //       ),
-                        //     );
-                        //   },
-                        // ),
                         _drawerItem(
                           context,
                           icon: Icons.fact_check_outlined,
@@ -625,7 +517,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                             );
                           },
                         ),
-
                         _drawerItem(
                           context,
                           icon: Icons.people_outline_rounded,
@@ -645,25 +536,25 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 18),
 
-                  _drawerSectionTitle('ADMIN TOOLS'),
-
-                  // ADMIN TOOLS CARD
+                  _drawerSectionTitle('ADMIN ACTIONS'),
+                  const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 5,
-                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFE2D9F3),
+                        width: 1.2,
+                      ),
                     ),
                     child: _drawerItem(
                       context,
                       icon: Icons.calendar_month_outlined,
                       title: 'Add Holiday',
                       onTap: () {
+                        Navigator.pop(context);
                         openAddHolidayDialog();
                       },
                     ),
@@ -674,28 +565,37 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
             // LOGOUT
             Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: _drawerItem(
-                context,
-                icon: Icons.logout_rounded,
-                title: 'Logout',
-                color: const Color(0xFFEF4444),
-                //  backgroundColor: const Color(0xFFFFEEEE),
-                onTap: () async {
-                  Navigator.pop(context);
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFFEE2E2),
+                    width: 1.2,
+                  ),
+                ),
+                child: _drawerItem(
+                  context,
+                  icon: Icons.logout_rounded,
+                  title: 'Logout',
+                  color: const Color(0xFFDC2626),
+                  onTap: () async {
+                    Navigator.pop(context);
 
-                  bool? shouldLogout = await showDialog<bool>(
-                    context: context,
-                    barrierDismissible: true,
-                    builder: (context) {
-                      return _logoutDialog(context);
-                    },
-                  );
+                    bool? shouldLogout = await showDialog<bool>(
+                      context: context,
+                      barrierDismissible: true,
+                      builder: (context) {
+                        return _logoutDialog(context);
+                      },
+                    );
 
-                  if (shouldLogout == true) {
-                    await logout();
-                  }
-                },
+                    if (shouldLogout == true) {
+                      await logout();
+                    }
+                  },
+                ),
               ),
             ),
           ],
@@ -718,136 +618,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       ),
     );
   }
-
-  // // DRAWER ITEM
-  // Widget _drawerItem(
-  //   BuildContext context, {
-  //   required IconData icon,
-  //   required String title,
-  //   required VoidCallback onTap,
-  //   bool active = false,
-  //   Color color = const Color(0xFF17345F),
-  //   Color? backgroundColor,
-  // }) {
-  //   final itemColor = active ? const Color(0xFF24518A) : color;
-
-  //   return Padding(
-  //     padding: const EdgeInsets.symmetric(vertical: 2),
-  //     child: Material(
-  //       color: active
-  //           ? const Color(0xFFE8EFFB)
-  //           : backgroundColor ?? Colors.transparent,
-  //       borderRadius: BorderRadius.circular(11),
-  //       child: InkWell(
-  //         onTap: onTap,
-  //         borderRadius: BorderRadius.circular(11),
-  //         child: SizedBox(
-  //           height: 42,
-  //           child: Row(
-  //             children: [
-  //               if (active)
-  //                 Container(
-  //                   width: 3,
-  //                   height: 26,
-  //                   margin: const EdgeInsets.only(right: 10),
-  //                   decoration: BoxDecoration(
-  //                     color: const Color(0xFF24518A),
-  //                     borderRadius: BorderRadius.circular(5),
-  //                   ),
-  //                 )
-  //               else
-  //                 const SizedBox(width: 13),
-
-  //               Icon(
-  //                 icon,
-  //                 size: 17,
-  //                 color: itemColor,
-  //               ),
-
-  //               const SizedBox(width: 12),
-
-  //               Expanded(
-  //                 child: Text(
-  //                   title,
-  //                   style: TextStyle(
-  //                     fontSize: 12,
-  //                     fontWeight: active
-  //                         ? FontWeight.w600
-  //                         : FontWeight.w500,
-  //                     color: itemColor,
-  //                   ),
-  //                 ),
-  //               ),
-
-  //               const SizedBox(width: 8),
-  //             ],
-  //           ),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
-  // ================= DRAWER ITEM =================
-
-  // Widget _drawerItem(
-  //   BuildContext context, {
-  //   required IconData icon,
-  //   required String title,
-  //   required VoidCallback onTap,
-  //   Color color = const Color(0xFF334155),
-  //   Color? backgroundColor,
-  // }) {
-  //   return Padding(
-  //     padding: const EdgeInsets.symmetric(
-  //       horizontal: 2,
-  //       vertical: 3,
-  //     ),
-  //     child: Material(
-  //       color: backgroundColor ?? Colors.transparent,
-  //       borderRadius: BorderRadius.circular(12),
-  //       child: InkWell(
-  //         onTap: onTap,
-  //         borderRadius: BorderRadius.circular(12),
-  //         child: Container(
-  //           constraints: const BoxConstraints(minHeight: 49),
-  //           padding: const EdgeInsets.symmetric(
-  //             horizontal: 13,
-  //             vertical: 11,
-  //           ),
-  //           child: Row(
-  //             children: [
-  //               Icon(
-  //                 icon,
-  //                 size: 21,
-  //                 color: color,
-  //               ),
-
-  //               const SizedBox(width: 14),
-
-  //               Expanded(
-  //                 child: Text(
-  //                   title,
-  //                   style: TextStyle(
-  //                     fontSize: 13,
-  //                     fontWeight: FontWeight.w600,
-  //                     color: color,
-  //                   ),
-  //                 ),
-  //               ),
-
-  //               if (backgroundColor == null)
-  //                 const Icon(
-  //                   Icons.chevron_right_rounded,
-  //                   size: 18,
-  //                   color: Color(0xFFB0BAC8),
-  //                 ),
-  //             ],
-  //           ),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 
   Widget _logoutDialog(BuildContext context) {
     return Dialog(
@@ -1199,12 +969,16 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
   void testEmail() async {
     try {
-      final response = await emailjs
-          .send('service_90wr32y', 'template_b04xilb', {
-            'email': 'siddheshwarshingare1999@gmail.com',
-            'title': 'TEST SUBJECT',
-            'name': 'TEST MESSAGE',
-          }, emailjs.Options(publicKey: '8erlfJzc6WZtfnz0o'));
+      final response = await emailjs.send(
+        'service_90wr32y',
+        'template_b04xilb',
+        {
+          'email': 'siddheshwarshingare1999@gmail.com',
+          'title': 'TEST SUBJECT',
+          'name': 'TEST MESSAGE',
+        },
+        emailjs.Options(publicKey: '8erlfJzc6WZtfnz0o'),
+      );
 
       print("SUCCESS = ${response.text}");
     } catch (e) {
@@ -1730,7 +1504,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
         Text(
           title,
           style: const TextStyle(
-            color: Color(0xFF8A8FA3),
+            color: Colors.white70,
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),
@@ -1739,43 +1513,29 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
     );
   }
 
-  Widget _buildLeaveDetail({
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
-    return Row(
+  Widget _buildLeaveDetail({required String title, required String value}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 17, color: const Color(0xFF6D28D9)),
+        Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF8A8FA3),
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
 
-        const SizedBox(width: 7),
+        const SizedBox(height: 2),
 
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFF8A8FA3),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 2),
-
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF374151),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF374151),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -2347,7 +2107,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: _bottomNavigationBar(),
+      bottomNavigationBar: const AdminBottomNavBar(currentIndex: 0),
       backgroundColor: const Color(0xFFF7F8FC),
       drawer: _buildDrawer(context),
 
@@ -2355,16 +2115,33 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       // APP BAR
       // ============================================================
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        surfaceTintColor: const Color.fromRGBO(255, 255, 255, 1),
-
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              Scaffold.of(context).openDrawer();
+            },
+          ),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         title: const Text(
-          "Employee Leave Requests",
+          "Leave Requests",
           style: TextStyle(
-            color: Color(0xFF17133A),
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
 
@@ -2413,14 +2190,11 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                       icon: Container(
                         width: 35,
                         height: 35,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0E9FF),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+
                         child: const Icon(
                           Icons.notifications_none_rounded,
-                          color: Color(0xFF6D28D9),
-                          size: 18,
+                          color: Color(0xFFFFFFFF),
+                          size: 25,
                         ),
                       ),
 
@@ -2479,15 +2253,175 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            SizedBox(height: 11),
+            const SizedBox(height: 11),
             // ==========================================================
-            // EMPLOYEE DROPDOWN
+            // LEAVE SUMMARY
             // ==========================================================
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF102A56), Color(0xFF173867)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+
+                child: Column(
+                  children: [
+                    // ----------------------------------------------------
+                    // SUMMARY HEADER
+                    // ----------------------------------------------------
+                    Row(
+                      children: [
+                        const SizedBox(width: 14),
+
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Leave Summary",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+
+                            const SizedBox(height: 3),
+
+                            const Text(
+                              "Employee leave balance",
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 14),
+
+                        Container(width: 1, height: 42, color: Colors.white24),
+                        const SizedBox(width: 14),
+
+                        _buildSummaryItem(
+                          title: "Used",
+                          value: "$usedLeave",
+                          color: const Color(0xFFF59E0B),
+                        ),
+                        const SizedBox(width: 14),
+
+                        Container(width: 1, height: 42, color: Colors.white24),
+                        const SizedBox(width: 14),
+
+                        _buildSummaryItem(
+                          title: "Remaining",
+                          value: "$remainingLeave",
+                          color: const Color(0xFF16A34A),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // ----------------------------------------------------
+                    // CL / SL
+                    // ----------------------------------------------------
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            size: 17,
+                            color: Colors.white70,
+                          ),
+
+                          const SizedBox(width: 8),
+
+                          Text(
+                            "$clLeave CL",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+
+                          const SizedBox(width: 8),
+
+                          const Text(
+                            "•",
+                            style: TextStyle(color: Colors.white54),
+                          ),
+
+                          const SizedBox(width: 8),
+
+                          Text(
+                            "$slLeave SL",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            "•",
+                            style: TextStyle(color: Colors.white54),
+                          ),
+
+                          const SizedBox(width: 8),
+                          Text(
+                            "$coffLeave COFF",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+
+                          const Spacer(),
+                          const Text(
+                            "Available",
+                            style: TextStyle(
+                              color: Colors.orangeAccent,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             // ==========================================================
             // EMPLOYEE DROPDOWN - SEARCH + ALPHABETICAL
             // ==========================================================
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               child: InkWell(
                 borderRadius: BorderRadius.circular(11),
                 onTap: () async {
@@ -2504,11 +2438,19 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                   });
 
                   // ------------------------------------------------------
-                  // SEARCH DIALOG
+                  // SEARCH BOTTOM SHEET
                   // ------------------------------------------------------
 
-                  final String? selectedEmployee = await showDialog<String>(
+                  final String?
+                  selectedEmployee = await showModalBottomSheet<String>(
                     context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.white,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
+                    ),
                     builder: (dialogContext) {
                       String searchText = '';
 
@@ -2524,25 +2466,41 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                             return name.contains(searchText.toLowerCase());
                           }).toList();
 
-                          return AlertDialog(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.of(context).viewInsets.bottom,
+                              left: 16,
+                              right: 16,
+                              top: 20,
                             ),
-                            title: const Text(
-                              "Select Employee",
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF17133A),
-                              ),
-                            ),
-
-                            content: SizedBox(
-                              width: double.maxFinite,
+                            child: SizedBox(
                               height: MediaQuery.of(context).size.height / 1.5,
 
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text(
+                                        "Select Employee",
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF17133A),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.close),
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 12),
+
                                   // ==========================================
                                   // SEARCH FIELD
                                   // ==========================================
@@ -2573,7 +2531,24 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                                       fillColor: const Color(0xFFF8F7FC),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide.none,
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE2D9F3),
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE2D9F3),
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFF6D28D9),
+                                          width: 1.5,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -2610,73 +2585,67 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                                               final bool isSelected =
                                                   selectedUid == uid;
 
-                                              return ListTile(
-                                                contentPadding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2,
-                                                    ),
+                                              return Material(
+                                                color: Colors.transparent,
+                                                child: ListTile(
+                                                  contentPadding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 2,
+                                                      ),
 
-                                                leading: CircleAvatar(
-                                                  backgroundColor: const Color(
-                                                    0xFFF0E9FF,
-                                                  ),
-                                                  child: Text(
-                                                    name.isNotEmpty
-                                                        ? name[0].toUpperCase()
-                                                        : "?",
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF6D28D9),
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ),
-
-                                                title: Text(
-                                                  name,
-                                                  style: const TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF17133A),
-                                                  ),
-                                                ),
-
-                                                trailing: isSelected
-                                                    ? const Icon(
-                                                        Icons.check_circle,
+                                                  leading: CircleAvatar(
+                                                    backgroundColor:
+                                                        const Color(0xFFF0E9FF),
+                                                    child: Text(
+                                                      name.isNotEmpty
+                                                          ? name[0]
+                                                                .toUpperCase()
+                                                          : "?",
+                                                      style: const TextStyle(
                                                         color: Color(
                                                           0xFF6D28D9,
                                                         ),
-                                                      )
-                                                    : null,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
 
-                                                onTap: () {
-                                                  // Navigator.pop(
-                                                  //   dialogContext,
-                                                  //   uid,
-                                                  // );
-                                                  Navigator.pop(
-                                                    dialogContext,
-                                                    isSelected ? '' : uid,
-                                                  );
-                                                },
+                                                  title: Text(
+                                                    name,
+                                                    style: const TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Color(0xFF17133A),
+                                                    ),
+                                                  ),
+
+                                                  trailing: isSelected
+                                                      ? const Icon(
+                                                          Icons.check_circle,
+                                                          color: Color(
+                                                            0xFF6D28D9,
+                                                          ),
+                                                        )
+                                                      : null,
+
+                                                  onTap: () {
+                                                    Navigator.pop(
+                                                      dialogContext,
+                                                      isSelected ? '' : uid,
+                                                    );
+                                                  },
+                                                ),
                                               );
                                             },
                                           ),
                                   ),
+                                  const SizedBox(height: 12),
                                 ],
                               ),
                             ),
-
-                            actions: [
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(dialogContext);
-                                },
-                                child: const Text("Cancel"),
-                              ),
-                            ],
                           );
                         },
                       );
@@ -2746,7 +2715,17 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFE2D9F3),
+                        width: 1.2,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF6D28D9),
+                        width: 1.5,
+                      ),
                     ),
 
                     contentPadding: const EdgeInsets.symmetric(
@@ -2784,232 +2763,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                       ),
                     ],
                   ),
-                ),
-              ),
-            ),
-            // ==========================================================
-            // LEAVE SUMMARY
-            // ==========================================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(.035),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-
-                child: Column(
-                  children: [
-                    // ----------------------------------------------------
-                    // SUMMARY HEADER
-                    // ----------------------------------------------------
-                    Row(
-                      children: [
-                        // Container(
-                        //   width: 52,
-                        //   height: 52,
-                        //   decoration: BoxDecoration(
-                        //     color: const Color(0xFF6D28D9),
-                        //     borderRadius: BorderRadius.circular(16),
-                        //   ),
-                        //   child: const Icon(
-                        //     Icons.event_available_rounded,
-                        //     color: Colors.white,
-                        //     size: 27,
-                        //   ),
-                        // ),
-
-                        const SizedBox(width: 14),
-
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Leave Summary",
-                              style: TextStyle(
-                                color: Color(0xFF17133A),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-
-                            SizedBox(height: 3),
-
-                            Text(
-                              "Employee leave balance",
-                              style: TextStyle(
-                                color: Color(0xFF8A8FA3),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 14),
-
-                        Container(
-                          width: 1,
-                          height: 42,
-                          color: const Color(0xFFE5E7EB),
-                        ),
-                        const SizedBox(width: 14),
-
-                        _buildSummaryItem(
-                          title: "Used",
-                          value: "$usedLeave",
-                          color: const Color(0xFFF59E0B),
-                        ),
-                        const SizedBox(width: 14),
-
-                        Container(
-                          width: 1,
-                          height: 42,
-                          color: const Color(0xFFE5E7EB),
-                        ),
-                        const SizedBox(width: 14),
-
-                        _buildSummaryItem(
-                          title: "Remaining",
-                          value: "$remainingLeave",
-                          color: const Color(0xFF16A34A),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // ----------------------------------------------------
-                    // SUMMARY VALUES
-                    // ----------------------------------------------------
-                    // Row(
-                    //   children: [
-                    //     // Expanded(
-                    //     //   child: _buildSummaryItem(
-                    //     //     title: "Total",
-                    //     //     value: formatLeave(clLeave + slLeave + coffLeave),
-
-                    //     //     color: const Color(0xFF6D28D9),
-                    //     //   ),
-                    //     // ),
-                    //     Container(
-                    //       width: 1,
-                    //       height: 42,
-                    //       color: const Color(0xFFE5E7EB),
-                    //     ),
-
-                    //     Expanded(
-                    //       child: _buildSummaryItem(
-                    //         title: "Used",
-                    //         value: "$usedLeave",
-                    //         color: const Color(0xFFF59E0B),
-                    //       ),
-                    //     ),
-
-                    //     Container(
-                    //       width: 1,
-                    //       height: 42,
-                    //       color: const Color(0xFFE5E7EB),
-                    //     ),
-
-                    //     Expanded(
-                    //       child: _buildSummaryItem(
-                    //         title: "Remaining",
-                    //         value: "$remainingLeave",
-                    //         color: const Color(0xFF16A34A),
-                    //       ),
-                    //     ),
-                    //   ],
-                    // ),
-                    // const SizedBox(height: 15),
-
-                    // ----------------------------------------------------
-                    // CL / SL
-                    // ----------------------------------------------------
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F5FF),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.info_outline_rounded,
-                            size: 17,
-                            color: Color(0xFF6D28D9),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            "$clLeave CL",
-                            style: const TextStyle(
-                              color: Color(0xFF6D28D9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          const Text(
-                            "•",
-                            style: TextStyle(color: Color(0xFF9CA3AF)),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            "$slLeave SL",
-                            style: const TextStyle(
-                              color: Color(0xFF6D28D9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            "•",
-                            style: TextStyle(color: Color(0xFF9CA3AF)),
-                          ),
-
-                          const SizedBox(width: 8),
-                          Text(
-                            "$coffLeave COFF",
-                            style: const TextStyle(
-                              color: Color(0xFF6D28D9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-
-                          const Spacer(),
-                          const Text(
-                            "Available",
-                            style: TextStyle(
-                              color: Color(0xFF16A34A),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -3129,14 +2882,12 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                       ? FirebaseFirestore.instance
                             .collection('leave_requests')
                             .where('status', isEqualTo: 'Pending')
-                            .where('leaveType', isNotEqualTo: 'WFH')
                             .orderBy('createdAt', descending: true)
                             .snapshots()
                       : FirebaseFirestore.instance
                             .collection('leave_requests')
                             .where('uid', isEqualTo: selectedUid)
                             .where('status', isEqualTo: 'Pending')
-                            .where('leaveType', isNotEqualTo: 'WFH')
                             .orderBy('createdAt', descending: true)
                             .snapshots(),
 
@@ -3152,7 +2903,10 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                       );
                     }
 
-                    final docs = snapshot.data!.docs;
+                    final docs = snapshot.data!.docs.where((doc) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      return (data['leaveType']?.toString() ?? '') != 'WFH';
+                    }).toList();
 
                     if (docs.isEmpty) {
                       return Padding(
@@ -3258,6 +3012,10 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFFE2D9F3),
+                              width: 1.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withOpacity(.035),
@@ -3274,661 +3032,613 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
                               highlightColor: Colors.transparent,
                             ),
 
-                            child: ExpansionTile(
-                              key: PageStorageKey(data.id),
+                            child: Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: ExpansionTile(
+                                key: PageStorageKey(data.id),
 
-                              initiallyExpanded: false,
+                                initiallyExpanded: false,
 
-                              tilePadding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 7,
-                              ),
-
-                              childrenPadding: const EdgeInsets.fromLTRB(
-                                15,
-                                0,
-                                15,
-                                15,
-                              ),
-
-                              // ==========================================
-                              // COLLAPSED HEADER
-                              // ==========================================
-                              leading: Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0E9FF),
-                                  borderRadius: BorderRadius.circular(14),
+                                tilePadding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 7,
                                 ),
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  color: Color(0xFF6D28D9),
-                                  size: 24,
+
+                                childrenPadding: const EdgeInsets.fromLTRB(
+                                  15,
+                                  0,
+                                  15,
+                                  15,
                                 ),
-                              ),
 
-                              title: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      data['employeeName']?.toString() ?? '',
+                                // ==========================================
+                                // COLLAPSED HEADER
+                                // ==========================================
+                                leading: Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF0E9FF),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.person_rounded,
+                                    color: Color(0xFF6D28D9),
+                                    size: 24,
+                                  ),
+                                ),
 
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                title: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        data['employeeName']?.toString() ?? '',
 
-                                      style: const TextStyle(
-                                        color: Color(0xFF17133A),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+
+                                        style: const TextStyle(
+                                          color: Color(0xFF17133A),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
-                                  ),
 
-                                  const SizedBox(width: 5),
+                                    const SizedBox(width: 5),
 
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: statusBackground,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: statusBackground,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
 
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          statusIcon,
-                                          color: statusColor,
-                                          size: 12,
-                                        ),
-
-                                        const SizedBox(width: 4),
-
-                                        Text(
-                                          status,
-                                          style: TextStyle(
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            statusIcon,
                                             color: statusColor,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
+                                            size: 12,
                                           ),
-                                        ),
-                                      ],
+
+                                          const SizedBox(width: 4),
+
+                                          Text(
+                                            status,
+                                            style: TextStyle(
+                                              color: statusColor,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  data['employeeEmail']?.toString() ?? '',
-
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-
-                                  style: const TextStyle(
-                                    color: Color(0xFF8A8FA3),
-                                    fontSize: 11,
-                                  ),
+                                  ],
                                 ),
-                              ),
 
-                              // ==========================================
-                              // EXPANDED CONTENT
-                              // ==========================================
-                              children: [
-                                // ==========================================
-                                // LEAVE DETAILS
-                                // ==========================================
-
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(13),
-
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8F7FC),
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-
+                                subtitle: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      // LEAVE TYPE AND DAYS
+                                      Text(
+                                        data['employeeEmail']?.toString() ?? '',
 
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: _buildLeaveDetail(
-                                              icon: Icons.category_outlined,
-                                              title: "Leave Type",
-                                              value: data['leaveType']
-                                                  .toString(),
-                                            ),
-                                          ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
 
-                                          Expanded(
-                                            child: _buildLeaveDetail(
-                                              icon:
-                                                  Icons.calendar_today_rounded,
-                                              title: "Days",
-                                              value: data['days'].toString(),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-
-                                      const SizedBox(height: 12),
-                                      // LEAVE DATE
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Icon(
-                                            Icons.calendar_month_rounded,
-                                            size: 17,
-                                            color: Color(0xFF6D28D9),
-                                          ),
-
-                                          // const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const Text(
-                                                  "Leave Date",
-                                                  style: TextStyle(
-                                                    color: Color(0xFF8A8FA3),
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-
-                                                const SizedBox(height: 3),
-                                                Text(
-                                                  formatSelectedDates(
-                                                    (data.data()
-                                                        as Map<
-                                                          String,
-                                                          dynamic
-                                                        >?)?['selectedDates'],
-                                                    data.data()
-                                                        as Map<
-                                                          String,
-                                                          dynamic
-                                                        >?,
-                                                  ),
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF374151),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                                // Text(
-                                                //   formatLeaveDate(
-                                                //     data['fromDate'],
-                                                //     data['toDate'],
-                                                //   ),
-                                                //   style: const TextStyle(
-                                                //     color: Color(0xFF374151),
-                                                //     fontSize: 12,
-                                                //     fontWeight: FontWeight.w700,
-                                                //   ),
-                                                // ),
-
-                                                const SizedBox(height: 2),
-
-                                                Text(
-                                                  "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF6D28D9),
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 12),
-
-                                      // ==========================================
-                                      // EMAIL RECIPIENTS
-                                      // ==========================================
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(4),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          border: Border.all(
-                                            color: const Color(0xFFEAE7F2),
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            // const Text(
-                                            //   'Email Recipients',
-                                            //   style: TextStyle(
-                                            //     fontSize: 12,
-                                            //     fontWeight: FontWeight.w700,
-                                            //     color: Color(0xFF374151),
-                                            //   ),
-                                            // ),
-                                            // const SizedBox(height: 10),
-
-                                            // _buildEmailRow(
-                                            //   'Employee',
-                                            //   employeeEmail,
-                                            // ),
-                                            _buildEmailRow(
-                                              'To',
-                                              toAdminEmails.join(', '),
-                                            ),
-                                            _buildEmailRow(
-                                              'CC',
-                                              ccEmails.join(', '),
-                                            ),
-                                          ],
+                                        style: const TextStyle(
+                                          color: Color(0xFF8A8FA3),
+                                          fontSize: 11,
                                         ),
                                       ),
-
-                                      const SizedBox(height: 12),
-
-                                      const SizedBox(height: 12),
-
-                                      // REASON
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Icon(
-                                            Icons.description_outlined,
-                                            size: 17,
+                                      if (data['fromDate'] != null)
+                                        Text(
+                                          "Start: ${DateFormat('dd MMM yyyy').format((data['fromDate'] as Timestamp).toDate())}",
+                                          style: const TextStyle(
                                             color: Color(0xFF6D28D9),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
                                           ),
-
-                                          const SizedBox(width: 8),
-
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const Text(
-                                                  "Reason",
-                                                  style: TextStyle(
-                                                    color: Color(0xFF8A8FA3),
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-
-                                                const SizedBox(height: 2),
-
-                                                Text(
-                                                  data['reason']?.toString() ??
-                                                      '',
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF374151),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
                                     ],
                                   ),
                                 ),
 
-                                const SizedBox(height: 15),
-
                                 // ==========================================
-                                // APPROVE / REJECT BUTTONS
+                                // EXPANDED CONTENT
                                 // ==========================================
-                                if (status == 'Pending')
-                                  Row(
-                                    children: [
-                                      // APPROVE BUTTON
-
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                const Color.fromARGB(
-                                                  255,
-                                                  108,
-                                                  229,
-                                                  153,
-                                                ),
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            minimumSize: const Size(0, 46),
-
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(13),
-                                            ),
-                                          ),
-
-                                          onPressed: () {
-                                            showDialog(
-                                              context: context,
-                                              builder: (dialogContext) {
-                                                return AlertDialog(
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          18,
-                                                        ),
-                                                  ),
-
-                                                  title: const Row(
-                                                    children: [
-                                                      Icon(
-                                                        Icons
-                                                            .check_circle_outline_rounded,
-                                                        color: Color(
-                                                          0xFF16A34A,
-                                                        ),
-                                                      ),
-
-                                                      SizedBox(width: 10),
-
-                                                      Text("Confirm Approval"),
-                                                    ],
-                                                  ),
-
-                                                  content: const Text(
-                                                    "Are you sure you want to approve this leave?",
-                                                  ),
-
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () {
-                                                        Navigator.pop(
-                                                          dialogContext,
-                                                        );
-                                                      },
-                                                      child: const Text(
-                                                        "Cancel",
-                                                        style: TextStyle(
-                                                          color: Color(
-                                                            0xFF6B7280,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-
-                                                    ElevatedButton(
-                                                      style:
-                                                          ElevatedButton.styleFrom(
-                                                            backgroundColor:
-                                                                const Color(
-                                                                  0xFF16A34A,
-                                                                ),
-                                                            foregroundColor:
-                                                                Colors.white,
-                                                          ),
-
-                                                      onPressed: () async {
-                                                        Navigator.pop(
-                                                          dialogContext,
-                                                        );
-
-                                                        await approveLeave(
-                                                          data.id,
-                                                          data['uid'],
-                                                          data['leaveType'],
-                                                          double.parse(
-                                                            data['days']
-                                                                .toString(),
-                                                          ),
-                                                          data['status'],
-                                                        );
-                                                      },
-
-                                                      child: const Text(
-                                                        "Approve",
-                                                        style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                );
-                                              },
-                                            );
-                                          },
-
-                                          icon: const Icon(
-                                            Icons.check_circle_outline_rounded,
-                                            size: 18,
-                                          ),
-
-                                          label: const Text(
-                                            "Approve",
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 10),
-
-                                      // REJECT BUTTON
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                const Color.fromARGB(
-                                                  255,
-                                                  206,
-                                                  83,
-                                                  83,
-                                                ),
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            minimumSize: const Size(0, 46),
-
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(13),
-                                            ),
-                                          ),
-
-                                          onPressed: () {
-                                            showDialog(
-                                              context: context,
-                                              builder: (dialogContext) {
-                                                return AlertDialog(
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          18,
-                                                        ),
-                                                  ),
-
-                                                  title: const Row(
-                                                    children: [
-                                                      Icon(
-                                                        Icons.cancel_outlined,
-                                                        color: Color(
-                                                          0xFFDC2626,
-                                                        ),
-                                                      ),
-
-                                                      SizedBox(width: 10),
-
-                                                      Text("Reject Leave"),
-                                                    ],
-                                                  ),
-
-                                                  content: const Text(
-                                                    "Are you sure you want to reject this leave?",
-                                                  ),
-
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () {
-                                                        Navigator.pop(
-                                                          dialogContext,
-                                                        );
-                                                      },
-                                                      child: const Text(
-                                                        "Cancel",
-                                                        style: TextStyle(
-                                                          color: Color(
-                                                            0xFF6B7280,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-
-                                                    ElevatedButton(
-                                                      style:
-                                                          ElevatedButton.styleFrom(
-                                                            backgroundColor:
-                                                                const Color(
-                                                                  0xFFDC2626,
-                                                                ),
-                                                            foregroundColor:
-                                                                Colors.white,
-                                                          ),
-
-                                                      onPressed: () async {
-                                                        Navigator.pop(
-                                                          dialogContext,
-                                                        );
-
-                                                        await rejectLeave(
-                                                          data.id,
-                                                          data['uid'],
-                                                          data['leaveType'],
-                                                          double.parse(
-                                                            data['days']
-                                                                .toString(),
-                                                          ),
-                                                          data['status'],
-                                                        );
-                                                      },
-
-                                                      child: const Text(
-                                                        "Reject",
-                                                        style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                );
-                                              },
-                                            );
-                                          },
-
-                                          icon: const Icon(
-                                            Icons.cancel_outlined,
-                                            size: 18,
-                                          ),
-
-                                          label: const Text(
-                                            "Reject",
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-
-                                // ==========================================
-                                // OLD LEAVE MESSAGE
-                                // ==========================================
-                                if (isOldLeave) ...[
-                                  const SizedBox(height: 10),
-
-                                  Row(
-                                    children: const [
-                                      Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 14,
-                                        color: Color(0xFFD97706),
-                                      ),
-
-                                      SizedBox(width: 5),
-
-                                      Expanded(
-                                        child: Text(
-                                          "This leave request is from a previous date.",
-                                          style: TextStyle(
-                                            color: Color(0xFFD97706),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 10),
-
-                                  SizedBox(
+                                children: [
+                                  // ==========================================
+                                  // LEAVE DETAILS
+                                  // ==========================================
+                                  Container(
                                     width: double.infinity,
-                                    height: 44,
+                                    padding: const EdgeInsets.all(13),
 
-                                    child: OutlinedButton.icon(
-                                      onPressed: () {
-                                        deleteLeaveRequest(
-                                          data.id,
-                                          data['status']?.toString() ?? '',
-                                        );
-                                      },
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF8F7FC),
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
 
-                                      icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        color: Colors.red,
-                                      ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        // LEAVE TYPE AND DAYS
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _buildLeaveDetail(
+                                                title: "Leave Type",
+                                                value: data['leaveType']
+                                                    .toString(),
+                                              ),
+                                            ),
 
-                                      label: const Text(
-                                        "Delete Request",
-                                        style: TextStyle(
+                                            Expanded(
+                                              child: _buildLeaveDetail(
+                                                title: "Days",
+                                                value: data['days'].toString(),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+
+                                        const SizedBox(height: 12),
+                                        // LEAVE DATE
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              "Leave Date",
+                                              style: TextStyle(
+                                                color: Color(0xFF8A8FA3),
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              formatSelectedDates(
+                                                (data.data()
+                                                    as Map<
+                                                      String,
+                                                      dynamic
+                                                    >?)?['selectedDates'],
+                                                data.data()
+                                                    as Map<String, dynamic>?,
+                                              ),
+                                              style: const TextStyle(
+                                                color: Color(0xFF374151),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+
+                                            const SizedBox(height: 2),
+
+                                            Text(
+                                              "${data['days'] ?? 0} Days • ${data['leaveDuration'] ?? ''}",
+                                              style: const TextStyle(
+                                                color: Color(0xFF6D28D9),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+
+                                        // ==========================================
+                                        // EMAIL RECIPIENTS
+                                        // ==========================================
+                                        Container(
+                                          width: double.infinity,
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            border: Border.all(
+                                              color: const Color(0xFFEAE7F2),
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              _buildEmailRow(
+                                                'To',
+                                                toAdminEmails.join(', '),
+                                              ),
+                                              _buildEmailRow(
+                                                'CC',
+                                                ccEmails.join(', '),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        const SizedBox(height: 12),
+
+                                        // REASON
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              "Reason",
+                                              style: TextStyle(
+                                                color: Color(0xFF8A8FA3),
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+
+                                            const SizedBox(height: 2),
+
+                                            _ExpandableReasonText(
+                                              reason:
+                                                  data['reason']?.toString() ??
+                                                  '',
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  // ==========================================
+                                  // APPROVE / REJECT BUTTONS
+                                  // ==========================================
+                                  if (status == 'Pending')
+                                    Row(
+                                      children: [
+                                        // APPROVE BUTTON
+                                        Expanded(
+                                          child: ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  const Color.fromARGB(
+                                                    255,
+                                                    108,
+                                                    229,
+                                                    153,
+                                                  ),
+                                              foregroundColor: Colors.white,
+                                              elevation: 0,
+                                              minimumSize: const Size(0, 40),
+
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(13),
+                                              ),
+                                            ),
+
+                                            onPressed: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (dialogContext) {
+                                                  return AlertDialog(
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            18,
+                                                          ),
+                                                    ),
+
+                                                    title: const Row(
+                                                      children: [
+                                                        Icon(
+                                                          Icons
+                                                              .check_circle_outline_rounded,
+                                                          color: Color(
+                                                            0xFF16A34A,
+                                                          ),
+                                                        ),
+
+                                                        SizedBox(width: 10),
+
+                                                        Text(
+                                                          "Confirm Approval",
+                                                        ),
+                                                      ],
+                                                    ),
+
+                                                    content: const Text(
+                                                      "Are you sure you want to approve this leave?",
+                                                    ),
+
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          Navigator.pop(
+                                                            dialogContext,
+                                                          );
+                                                        },
+                                                        child: const Text(
+                                                          "Cancel",
+                                                          style: TextStyle(
+                                                            color: Color(
+                                                              0xFF6B7280,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      ElevatedButton(
+                                                        style:
+                                                            ElevatedButton.styleFrom(
+                                                              backgroundColor:
+                                                                  const Color(
+                                                                    0xFF16A34A,
+                                                                  ),
+                                                              foregroundColor:
+                                                                  Colors.white,
+                                                            ),
+
+                                                        onPressed: () async {
+                                                          Navigator.pop(
+                                                            dialogContext,
+                                                          );
+
+                                                          await approveLeave(
+                                                            data.id,
+                                                            data['uid'],
+                                                            data['leaveType'],
+                                                            double.parse(
+                                                              data['days']
+                                                                  .toString(),
+                                                            ),
+                                                            data['status'],
+                                                          );
+                                                        },
+
+                                                        child: const Text(
+                                                          "Approve",
+                                                          style: TextStyle(
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              );
+                                            },
+
+                                            icon: const Icon(
+                                              Icons
+                                                  .check_circle_outline_rounded,
+                                              size: 18,
+                                            ),
+
+                                            label: const Text(
+                                              "Approve",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+
+                                        const SizedBox(width: 10),
+
+                                        // REJECT BUTTON
+                                        Expanded(
+                                          child: ElevatedButton.icon(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  const Color.fromARGB(
+                                                    255,
+                                                    206,
+                                                    83,
+                                                    83,
+                                                  ),
+                                              foregroundColor: Colors.white,
+                                              elevation: 0,
+                                              minimumSize: const Size(0, 40),
+
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(13),
+                                              ),
+                                            ),
+
+                                            onPressed: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (dialogContext) {
+                                                  return AlertDialog(
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            18,
+                                                          ),
+                                                    ),
+
+                                                    title: const Row(
+                                                      children: [
+                                                        Icon(
+                                                          Icons.cancel_outlined,
+                                                          color: Color(
+                                                            0xFFDC2626,
+                                                          ),
+                                                        ),
+
+                                                        SizedBox(width: 10),
+
+                                                        Text("Reject Leave"),
+                                                      ],
+                                                    ),
+
+                                                    content: const Text(
+                                                      "Are you sure you want to reject this leave?",
+                                                    ),
+
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () {
+                                                          Navigator.pop(
+                                                            dialogContext,
+                                                          );
+                                                        },
+                                                        child: const Text(
+                                                          "Cancel",
+                                                          style: TextStyle(
+                                                            color: Color(
+                                                              0xFF6B7280,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      ElevatedButton(
+                                                        style:
+                                                            ElevatedButton.styleFrom(
+                                                              backgroundColor:
+                                                                  const Color(
+                                                                    0xFFDC2626,
+                                                                  ),
+                                                              foregroundColor:
+                                                                  Colors.white,
+                                                            ),
+
+                                                        onPressed: () async {
+                                                          Navigator.pop(
+                                                            dialogContext,
+                                                          );
+
+                                                          await rejectLeave(
+                                                            data.id,
+                                                            data['uid'],
+                                                            data['leaveType'],
+                                                            double.parse(
+                                                              data['days']
+                                                                  .toString(),
+                                                            ),
+                                                            data['status'],
+                                                          );
+                                                        },
+
+                                                        child: const Text(
+                                                          "Reject",
+                                                          style: TextStyle(
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              );
+                                            },
+
+                                            icon: const Icon(
+                                              Icons.cancel_outlined,
+                                              size: 18,
+                                            ),
+
+                                            label: const Text(
+                                              "Reject",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                  // ==========================================
+                                  // OLD LEAVE MESSAGE
+                                  // ==========================================
+                                  if (isOldLeave) ...[
+                                    const SizedBox(height: 10),
+
+                                    Row(
+                                      children: const [
+                                        Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 14,
+                                          color: Color(0xFFD97706),
+                                        ),
+
+                                        SizedBox(width: 5),
+
+                                        Expanded(
+                                          child: Text(
+                                            "This leave request is from a previous date.",
+                                            style: TextStyle(
+                                              color: Color(0xFFD97706),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                    const SizedBox(height: 10),
+
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 44,
+
+                                      child: OutlinedButton.icon(
+                                        onPressed: () {
+                                          deleteLeaveRequest(
+                                            data.id,
+                                            data['status']?.toString() ?? '',
+                                          );
+                                        },
+
+                                        icon: const Icon(
+                                          Icons.delete_outline_rounded,
                                           color: Colors.red,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-
-                                      style: OutlinedButton.styleFrom(
-                                        side: const BorderSide(
-                                          color: Color(0xFFFECACA),
                                         ),
 
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
+                                        label: const Text(
+                                          "Delete Request",
+                                          style: TextStyle(
+                                            color: Colors.red,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+
+                                        style: OutlinedButton.styleFrom(
+                                          side: const BorderSide(
+                                            color: Color(0xFFFECACA),
+                                          ),
+
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         );
@@ -3941,10 +3651,87 @@ class _AdminLeaveScreenState extends State<AdminLeaveRequestScreen> {
 
             // ==========================================================
             // SELECTED EMPLOYEE LEAVE HISTORY
-            _buildEmployeeLeaveHistory(),
+            // _buildEmployeeLeaveHistory(),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ExpandableReasonText extends StatefulWidget {
+  final String reason;
+  const _ExpandableReasonText({required this.reason});
+
+  @override
+  State<_ExpandableReasonText> createState() => _ExpandableReasonTextState();
+}
+
+class _ExpandableReasonTextState extends State<_ExpandableReasonText> {
+  bool isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text = widget.reason.trim();
+    if (text.isEmpty) {
+      return const Text(
+        "-",
+        style: TextStyle(
+          color: Color(0xFF374151),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
+
+    final bool isLong = text.length > 50;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          maxLines: isExpanded ? null : 2,
+          overflow: isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF374151),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (isLong)
+          InkWell(
+            onTap: () {
+              setState(() {
+                isExpanded = !isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isExpanded ? "Show Less" : "Read More",
+                    style: const TextStyle(
+                      color: Color(0xFF6D28D9),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 14,
+                    color: const Color(0xFF6D28D9),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

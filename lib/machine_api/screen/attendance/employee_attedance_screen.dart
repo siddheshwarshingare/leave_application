@@ -182,10 +182,13 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
 
+import '../../controller/get_employee_details_controller.dart';
 import 'attendance_history_screen.dart';
 
-class EmployeeAttendanceScreen extends StatelessWidget {
+class EmployeeAttendanceScreen extends StatefulWidget {
   const EmployeeAttendanceScreen({super.key});
 
   static const Color primaryBlue = Color(0xFF0878D1);
@@ -194,9 +197,19 @@ class EmployeeAttendanceScreen extends StatelessWidget {
   static const Color background = Color(0xFFF7F9FC);
 
   @override
+  State<EmployeeAttendanceScreen> createState() =>
+      _EmployeeAttendanceScreenState();
+}
+
+class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen> {
+  final EmployeeDetailsController employeeDetailsController = Get.put(
+    EmployeeDetailsController(),
+  );
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: EmployeeAttendanceScreen.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -239,7 +252,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                     _sectionHeading(
                       title: 'Recent Attendance',
                       trailing: 'View All',
-                      trailingColor: primaryBlue,
+                      trailingColor: EmployeeAttendanceScreen.primaryBlue,
                       onTrailingTap: () {
                         Navigator.push(
                           context,
@@ -337,7 +350,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
             child: const Text(
               'MM',
               style: TextStyle(
-                color: primaryBlue,
+                color: EmployeeAttendanceScreen.primaryBlue,
                 fontWeight: FontWeight.w700,
                 fontSize: 24,
               ),
@@ -353,7 +366,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                 Text(
                   'Mohan Mitkari',
                   style: TextStyle(
-                    color: darkText,
+                    color: EmployeeAttendanceScreen.darkText,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -361,12 +374,18 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                 SizedBox(height: 3),
                 Text(
                   'EMP-1024',
-                  style: TextStyle(color: subText, fontSize: 13),
+                  style: TextStyle(
+                    color: EmployeeAttendanceScreen.subText,
+                    fontSize: 13,
+                  ),
                 ),
                 SizedBox(height: 3),
                 Text(
                   'Software Engineer',
-                  style: TextStyle(color: subText, fontSize: 13),
+                  style: TextStyle(
+                    color: EmployeeAttendanceScreen.subText,
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),
@@ -399,13 +418,19 @@ class EmployeeAttendanceScreen extends StatelessWidget {
             child: Text(
               'Today, 11 September 2026',
               style: TextStyle(
-                color: darkText,
+                color: EmployeeAttendanceScreen.darkText,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
-          Text('Friday', style: TextStyle(color: subText, fontSize: 13)),
+          Text(
+            'Friday',
+            style: TextStyle(
+              color: EmployeeAttendanceScreen.subText,
+              fontSize: 13,
+            ),
+          ),
         ],
       ),
     );
@@ -470,18 +495,30 @@ class EmployeeAttendanceScreen extends StatelessWidget {
           child: Icon(icon, color: Colors.white),
         ),
         const SizedBox(height: 10),
-        Text(title, style: const TextStyle(color: subText, fontSize: 12)),
+        Text(
+          title,
+          style: const TextStyle(
+            color: EmployeeAttendanceScreen.subText,
+            fontSize: 12,
+          ),
+        ),
         const SizedBox(height: 5),
         Text(
           value,
           style: const TextStyle(
-            color: darkText,
+            color: EmployeeAttendanceScreen.darkText,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: subText, fontSize: 11)),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            color: EmployeeAttendanceScreen.subText,
+            fontSize: 11,
+          ),
+        ),
       ],
     );
   }
@@ -523,7 +560,10 @@ class EmployeeAttendanceScreen extends StatelessWidget {
               children: [
                 Text(
                   "Today's Status",
-                  style: TextStyle(color: subText, fontSize: 12),
+                  style: TextStyle(
+                    color: EmployeeAttendanceScreen.subText,
+                    fontSize: 12,
+                  ),
                 ),
                 SizedBox(height: 4),
                 Text(
@@ -537,7 +577,10 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                 SizedBox(height: 5),
                 Text(
                   'Have a great day!',
-                  style: TextStyle(color: subText, fontSize: 12),
+                  style: TextStyle(
+                    color: EmployeeAttendanceScreen.subText,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -549,7 +592,10 @@ class EmployeeAttendanceScreen extends StatelessWidget {
               SizedBox(height: 4),
               Text(
                 'Office - Pune',
-                style: TextStyle(color: subText, fontSize: 11),
+                style: TextStyle(
+                  color: EmployeeAttendanceScreen.subText,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
@@ -561,7 +607,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
   Widget _sectionHeading({
     required String title,
     required String trailing,
-    Color trailingColor = subText,
+    Color trailingColor = EmployeeAttendanceScreen.subText,
     VoidCallback? onTrailingTap,
   }) {
     return Row(
@@ -570,7 +616,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(
-              color: darkText,
+              color: EmployeeAttendanceScreen.darkText,
               fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
@@ -627,7 +673,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
         'title': 'Working Days',
         'value': '22',
         'background': const Color(0xFFE4F3FF),
-        'iconColor': primaryBlue,
+        'iconColor': EmployeeAttendanceScreen.primaryBlue,
       },
     ];
 
@@ -652,14 +698,17 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                 FittedBox(
                   child: Text(
                     item['title'] as String,
-                    style: const TextStyle(color: subText, fontSize: 10),
+                    style: const TextStyle(
+                      color: EmployeeAttendanceScreen.subText,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   item['value'] as String,
                   style: const TextStyle(
-                    color: darkText,
+                    color: EmployeeAttendanceScreen.darkText,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -728,7 +777,7 @@ class EmployeeAttendanceScreen extends StatelessWidget {
                     item['date']!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: darkText,
+                      color: EmployeeAttendanceScreen.darkText,
                       fontSize: 11,
                       height: 1.25,
                     ),
@@ -826,7 +875,11 @@ class EmployeeAttendanceScreen extends StatelessWidget {
             child: Text(
               'Attendance is recorded from the biometric machine.\n'
               'Please contact HR for any discrepancies.',
-              style: TextStyle(color: subText, fontSize: 11, height: 1.5),
+              style: TextStyle(
+                color: EmployeeAttendanceScreen.subText,
+                fontSize: 11,
+                height: 1.5,
+              ),
             ),
           ),
         ],
@@ -860,14 +913,18 @@ class EmployeeAttendanceScreen extends StatelessWidget {
         Icon(
           icon,
           size: 25,
-          color: selected ? primaryBlue : const Color(0xFF536B89),
+          color: selected
+              ? EmployeeAttendanceScreen.primaryBlue
+              : const Color(0xFF536B89),
         ),
         const SizedBox(height: 4),
         Text(
           title,
           style: TextStyle(
             fontSize: 11,
-            color: selected ? primaryBlue : const Color(0xFF536B89),
+            color: selected
+                ? EmployeeAttendanceScreen.primaryBlue
+                : const Color(0xFF536B89),
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

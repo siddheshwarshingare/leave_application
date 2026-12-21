@@ -13,20 +13,43 @@ class _HolidayListScreenState extends State<HolidayListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        foregroundColor: Colors.black,
-        title: Text(
-          "Holiday List",
-          style: TextStyle(
-            fontSize: 18,
-            color: Colors.black,
-            fontWeight: FontWeight.w500,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 19,
+            color: Colors.white,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
         ),
-        centerTitle: true,
+        title: const Text(
+          "Holiday List",
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.5,
+          ),
+        ),
       ),
-      body: Container(child: _holidaysSection()),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: _holidaysSection(),
+      ),
     );
   }
 
@@ -45,8 +68,6 @@ class _HolidayListScreenState extends State<HolidayListScreen> {
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
           return const Text('No upcoming holidays');
         }
-
-        final now = DateTime.now();
 
         // final upcomingHolidays = snapshot.data!.docs.where((doc) {
         //   try {
