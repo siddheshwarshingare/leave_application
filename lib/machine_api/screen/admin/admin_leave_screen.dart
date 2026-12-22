@@ -19,6 +19,7 @@ import 'package:leave_application/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../widgets/app_drawer.dart';
 import 'admin_attendance_screen.dart';
 import 'admin_bottom_nav.dart';
 import 'admin_calendar_screen.dart';
@@ -106,27 +107,32 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
     required VoidCallback onTap,
     Color color = const Color(0xFF334155),
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      child: ListTile(
-        onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        leading: Icon(icon, size: 21, color: color),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: color,
+    return Material(
+      color: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        child: ListTile(
+          onTap: onTap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
+          leading: Icon(icon, size: 21, color: color),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+          trailing: title == 'Dashboard'
+              ? const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19,
+                  color: Color(0xFF94A3B8),
+                )
+              : null,
         ),
-        trailing: title == 'Dashboard'
-            ? const Icon(
-                Icons.chevron_right_rounded,
-                size: 19,
-                color: Color(0xFF94A3B8),
-              )
-            : null,
       ),
     );
   }
@@ -271,18 +277,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
               color: const Color(0xFFDC2626),
               onTap: () async {
                 Navigator.pop(context);
-
-                bool? shouldLogout = await showDialog<bool>(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (context) {
-                    return _logoutDialog(context);
-                  },
-                );
-
-                if (shouldLogout == true) {
-                  await logout();
-                }
+                _showLogoutBottomSheet(context);
               },
             ),
 
@@ -300,118 +295,126 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
     );
   }
 
-  Widget _logoutDialog(BuildContext context) {
-    return Dialog(
+  void _showLogoutBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(.12),
-              blurRadius: 30,
-              offset: const Offset(0, 12),
+      isScrollControlled: true,
+      builder: (dialogContext) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 34),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 58,
-              width: 58,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
-                borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              child: const Icon(
-                Icons.logout_rounded,
-                color: Color(0xFFDC2626),
-                size: 27,
+              const SizedBox(height: 20),
+              Container(
+                height: 58,
+                width: 58,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.logout_rounded,
+                  color: Colors.white,
+                  size: 27,
+                ),
               ),
-            ),
-
-            const SizedBox(height: 18),
-
-            const Text(
-              "Logout?",
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF172033),
+              const SizedBox(height: 18),
+              const Text(
+                "Logout?",
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
-            ),
-
-            const SizedBox(height: 8),
-
-            const Text(
-              "Are you sure you want to logout from your account?",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: Color(0xFF6B7280),
+              const SizedBox(height: 8),
+              const Text(
+                "Are you sure you want to logout from your account?",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Colors.white70,
+                ),
               ),
-            ),
-
-            const SizedBox(height: 22),
-
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.pop(context, false);
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF374151),
-                        side: const BorderSide(color: Color(0xFFE5E7EB)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white38),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        "Cancel",
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        child: const Text(
+                          "Cancel",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context, true);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7C3AED),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          Navigator.pop(dialogContext);
+                          await logout();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFAD42),
+                          foregroundColor: const Color(0xFF102A56),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        "Logout",
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                        child: const Text(
+                          "Logout",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1364,7 +1367,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
     return Scaffold(
       bottomNavigationBar: const AdminBottomNavBar(currentIndex: 1),
       backgroundColor: const Color(0xFFF7F8FC),
-      //  drawer: _buildDrawer(context),
+      drawer: const AppDrawer(),
 
       // ============================================================
       // APP BAR

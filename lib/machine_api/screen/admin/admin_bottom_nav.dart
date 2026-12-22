@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leave_application/machine_api/screen/admin/weekly_off_screen.dart';
+import 'package:leave_application/machine_api/screen/admin/wfh_request_screen.dart';
 
 import 'admin_calendar_screen.dart';
 import 'admin_leave_screen.dart';
@@ -8,8 +9,13 @@ import 'hr_coff_screen.dart';
 
 class AdminBottomNavBar extends StatelessWidget {
   final int currentIndex;
+  final String weekOffLabel;
 
-  const AdminBottomNavBar({super.key, required this.currentIndex});
+  const AdminBottomNavBar({
+    super.key,
+    required this.currentIndex,
+    this.weekOffLabel = 'Week-Off',
+  });
 
   static const Color navyColor = Color(0xFF102A56);
   static const Color activeColor = Color(0xFFFFAD42);
@@ -18,8 +24,9 @@ class AdminBottomNavBar extends StatelessWidget {
   static void onTabTapped(
     int targetIndex,
     int currentIndex,
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    String weekOffLabel = 'Week-Off',
+  }) {
     if (targetIndex == currentIndex) return;
 
     Widget targetScreen;
@@ -38,7 +45,11 @@ class AdminBottomNavBar extends StatelessWidget {
         break;
 
       case 3:
-        targetScreen = const ManageWeeklyOffScreen();
+        if (weekOffLabel == 'WFH') {
+          targetScreen = const WFHRequestsScreen();
+        } else {
+          targetScreen = const ManageWeeklyOffScreen();
+        }
         break;
 
       case 4:
@@ -107,8 +118,10 @@ class AdminBottomNavBar extends StatelessWidget {
                   ),
                   _bottomNavItem(
                     context,
-                    icon: Icons.event_repeat_rounded,
-                    label: 'Week-Off',
+                    icon: weekOffLabel == 'WFH'
+                        ? Icons.home_work_rounded
+                        : Icons.event_repeat_rounded,
+                    label: weekOffLabel,
                     index: 3,
                   ),
                   _bottomNavItem(
@@ -133,13 +146,17 @@ class AdminBottomNavBar extends StatelessWidget {
     required int index,
   }) {
     final bool selected = currentIndex == index;
-
     return Expanded(
       child: Container(
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => onTabTapped(index, currentIndex, context),
+            onTap: () => onTabTapped(
+              index,
+              currentIndex,
+              context,
+              weekOffLabel: weekOffLabel,
+            ),
             borderRadius: BorderRadius.circular(25),
             splashColor: Colors.white12,
             highlightColor: Colors.white10,

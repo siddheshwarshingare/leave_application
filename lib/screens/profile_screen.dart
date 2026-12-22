@@ -561,7 +561,11 @@ class ProfileScreen extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 34),
           decoration: const BoxDecoration(
-            color: Colors.white,
+            gradient: LinearGradient(
+              colors: [Color(0xFF102A56), Color(0xFF173867)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -571,7 +575,7 @@ class ProfileScreen extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: Colors.white24,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -580,12 +584,12 @@ class ProfileScreen extends StatelessWidget {
                 height: 58,
                 width: 58,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
+                  color: Colors.white.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: const Icon(
                   Icons.logout_rounded,
-                  color: Color(0xFFDC2626),
+                  color: Colors.white,
                   size: 27,
                 ),
               ),
@@ -595,7 +599,7 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF172033),
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 8),
@@ -605,7 +609,7 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.5,
-                  color: Color(0xFF6B7280),
+                  color: Colors.white70,
                 ),
               ),
               const SizedBox(height: 24),
@@ -619,8 +623,8 @@ class ProfileScreen extends StatelessWidget {
                           Navigator.pop(dialogContext);
                         },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF374151),
-                          side: const BorderSide(color: Color(0xFFE5E7EB)),
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white38),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
                           ),
@@ -645,8 +649,8 @@ class ProfileScreen extends StatelessWidget {
                           await _logout(context);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
-                          foregroundColor: Colors.white,
+                          backgroundColor: const Color(0xFFFFAD42),
+                          foregroundColor: const Color(0xFF102A56),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),

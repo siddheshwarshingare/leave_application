@@ -532,7 +532,10 @@ class _WFHRequestsScreenState extends State<WFHRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: const AdminBottomNavBar(currentIndex: 3),
+      bottomNavigationBar: const AdminBottomNavBar(
+        currentIndex: 3,
+        weekOffLabel: 'WFH',
+      ),
       backgroundColor: background,
       // appBar: AppBar(
       //   backgroundColor: Colors.transparent,

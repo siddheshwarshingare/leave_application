@@ -51,8 +51,9 @@ dependencies:
   get: ^4.7.3
   excel: ^4.0.6
   pdf: ^3.12.0
-  file_saver: ^0.7.0
+  file_saver: 
   local_auth: ^3.0.4
+
 
 dev_dependencies:
   flutter_test:
@@ -64,7 +65,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/Enquadlogosign.jpg"
- 
+
 
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -92,6 +93,7 @@ flutter:
     - assets/MobApp.png
     - assets/Enquadlogosign.jpg
     - assets/applogor.jpg
+    - assets/
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
